@@ -11,8 +11,12 @@
 - 若改动新增了目录、核心模块或调整了技术栈/存储/接口契约，提交前必须同步更新 `docs/architecture.md` 与本文件。
 
 #### 三、技术栈与确定性验证门禁
-- **项目形态与技术栈**：*(待需求对齐后补充)*
-- **检查与测试命令**：*(待技术栈确定后补充)*
+- **项目形态与技术栈**：单仓前后端分离。前端 React（阶段 4）；后端 Python 3.12 + FastAPI + SQLAlchemy 2.x + PostgreSQL 18；异步转码使用 Redis + Celery + FFmpeg（阶段 2）；本地 `data/` 目录模拟对象存储。
+- **数据库**：复用本机已有 Docker 容器 `pgsql`（PostgreSQL 18，端口 5432），业务库 `feed`、测试库 `feed_test`，账号 `feed/feed`；不要改动同容器内其他库。
+- **检查与测试命令**（在仓库根目录执行）：
+  - 安装依赖：`uv sync --project src/backend`
+  - 运行测试：`uv run --project src/backend pytest test/backend -v`
+  - 启动 API：`uv run --project src/backend uvicorn app.main:app --app-dir src/backend --reload --port 8000`
 - 每次修改代码后必须执行检查与测试，并将完整运行日志存入 `test-results/[YYYY-MM-DD]-[brief-description]/`（退出码非 0 禁止提交）。
 
 #### 四、会话与状态交接纪律

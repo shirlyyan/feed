@@ -1,32 +1,99 @@
 # 系统架构与目录结构说明
 
-#### 一、目录结构映射（Project Layout）
+#### 一、目录结构映射（当前阶段 1）
 
 ```text
-project-root/
-├── CLAUDE.md                        # AI 全局研发规范与红线（每次会话自动加载）
+feed/
+├── CLAUDE.md                          # AI 研发规范与验证门禁
+├── pytest.ini                         # pytest 根配置（pythonpath=src/backend）
 ├── docs/
-│   ├── spec.md                      # 产品需求规格说明书（SSOT）
-│   ├── architecture.md              # 本文件：系统架构、目录职责与接口/存储契约
-│   ├── tickets/                     # 垂直切片开发任务单
-│   └── handoffs/                    # 跨窗口状态交接历史归档（[YYYY-MM-DD]-[desc].md）
-├── src/                             # 业务源码（按需拆分为 backend / frontend / mobile）
-├── test/                            # 自动化单元、集成、并发与端到端测试
-└── test-results/                    # 测试与压测结果归档（[YYYY-MM-DD]-[desc]/）
+│   ├── spec.md                        # 需求规格（SSOT）
+│   ├── architecture.md                # 本文件
+│   ├── tickets/                       # 垂直切片任务单
+│   └── handoffs/                      # 跨窗口交接档案
+├── src/
+│   └── backend/
+│       ├── pyproject.toml             # uv 依赖与 Python 3.12
+│       ├── .env.example               # 环境变量样例
+│       └── app/
+│           ├── main.py                # FastAPI 入口、启动建表
+│           ├── config.py              # FEED_* 环境配置
+│           ├── db.py                  # Engine / Session / Base
+│           ├── deps.py                # Storage 依赖注入
+│           ├── api/uploads.py         # 上传路由与 HTTP 错误映射
+│           ├── models/video.py        # videos 表
+│           ├── models/upload.py       # upload_sessions / upload_parts
+│           ├── schemas/upload.py      # 请求响应模型
+│           └── services/
+│               ├── storage.py         # 本地目录模拟对象存储
+│               └── upload_service.py  # 秒传 / 续传 / 合并核心逻辑
+├── test/backend/                      # pytest 用例与夹具
+├── test-results/                      # 测试与冒烟日志归档
+└── data/                              # 运行时数据（git 忽略）
 ```
 
-#### 二、核心文档分工
+#### 二、各核心模块职责
 
-- `CLAUDE.md`：给 AI 看的全局约束、技术栈配置与验收门禁。
-- `docs/spec.md`：记录业务要做什么、不做什么、端角色与验收标准。
-- `docs/architecture.md`：记录目录结构、各端/模块职责、技术选型、表结构、缓存 Key 与接口契约。
-- `docs/tickets/`：由规格拆解出的独立垂直切片任务单。
-- `docs/handoffs/`：跨会话阶段快照，防止上下文丢失。
+| 模块 | 职责 | 关键点 |
+|---|---|---|
+| `api/uploads.py` | 暴露 HTTP 接口 | 只做参数解析、调用 Service、领域异常转 HTTP |
+| `services/upload_service.py` | 上传业务编排 | 秒传/续传判定、分片校验、合并、哈希校验、写视频表 |
+| `services/storage.py` | 本地存储抽象 | 原子写分片、顺序合并、相对路径存储；后续可替换为 S3/OSS |
+| `models/upload.py` | 上传会话与分片 | 唯一约束保证分片幂等 |
+| `models/video.py` | 视频主表 | `file_hash` 唯一，秒传依据 |
+| `db.py` / `deps.py` | 数据库与依赖 | 测试中可覆盖 DB 与存储根目录 |
 
-#### 三、各端与核心模块职责边界
+#### 三、数据库表（PostgreSQL 18）
 
-*(待 `/grill-me` 与技术栈确定后补充)*
+- **`videos`**：id、title、file_hash（UNIQUE）、original_path、original_size、status、duration_ms/width/height/cover_path（阶段 2 回填）、play_count、created_at、updated_at。
+- **`upload_sessions`**：id、file_hash、file_name、file_size、chunk_size、total_chunks、status（active/merging/completed/failed/aborted/expired）、video_id、expires_at、时间戳；索引 `(file_hash, file_size, status)`。
+- **`upload_parts`**：upload_id、part_number、size、sha256、storage_path；唯一约束 `(upload_id, part_number)`，重复上传即覆盖。
 
-#### 四、接口、存储与跨端数据契约
+> 已上传片数不单独存字段，一律从 `upload_parts` 聚合，避免派生数据不一致。
 
-*(待架构对齐后补充表结构、缓存 Key、API 契约与状态机定义)*
+#### 四、接口契约（阶段 1）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/uploads/check` | 返回 `instant`（秒传）/ `resume`（续传）/ `new`（新会话） |
+| POST | `/api/uploads/{upload_id}/parts/{part_number}` | 上传单片，multipart 字段名 `file` |
+| POST | `/api/uploads/{upload_id}/complete` | 校验分片齐全与整体 SHA-256，落盘并写 `videos` |
+| GET | `/api/uploads/{upload_id}` | 查询会话状态与已上传片号 |
+| DELETE | `/api/uploads/{upload_id}` | 中止上传并清理临时分片 |
+
+`check` 请求体：`{file_hash, file_name, file_size}`；分片默认 5 MB，片号从 1 开始，最后一片可小于切片大小。
+
+#### 五、上传到落盘的数据流
+
+1. 客户端计算整文件 SHA-256，调用 `check`。
+2. 服务端按 `videos.file_hash` 判断秒传；否则找同 hash + 同大小的活跃会话判断续传；都没有则新建会话。
+3. 客户端按服务端下发的 `chunk_size` 切片，逐片上传；服务端校验片号与每片字节数，原子写入临时目录并 upsert 分片记录。
+4. 客户端调用 `complete`；服务端行锁把会话置为 `merging`。
+5. 校验片号齐全、分片总大小等于声明大小。
+6. 按片号顺序合并到 `merged.tmp`，边合并边计算 SHA-256。
+7. 摘要与客户端声明不一致：会话置 `failed`、清理临时文件、返回 400。
+8. 一致：原子移动到 `originals/{video_id}/original.mp4`，插入 `videos`，会话置 `completed`，清理分片目录。
+
+#### 六、存储路径
+
+```text
+data/
+├── uploads/{upload_id}/{part_number}.part   # 临时分片
+├── uploads/{upload_id}/merged.tmp           # 合并临时文件
+└── originals/{video_id}/original.mp4        # 校验通过的原始视频
+```
+
+数据库中存相对路径（如 `originals/{id}/original.mp4`），迁移存储根目录时无需改数据。
+
+#### 七、后续阶段
+
+- **阶段 2**：`video_renditions` 表、Celery + Redis、FFmpeg 多档位与 faststart、转码进度回写。
+- **阶段 3**：Feed 游标分页接口、HTTP Range（206/Content-Range）流式分发、播放计数。
+- **阶段 4**：React 双 Tab、滑动播放器、预加载/取消与 LRU 缓存、5 项作业文档。
+
+#### 八、关键取舍
+
+- 演示项目启动时用 `Base.metadata.create_all` 建表；生产应改为 Alembic 迁移。
+- `check` 阶段信任客户端哈希，只在 `complete` 合并时服务端复算校验，避免上传前读整文件。
+- 文件系统与数据库无法同一事务提交，采用“先落文件、再写库、失败删文件”的补偿顺序。
+- 合并前把会话锁为 `merging`，防止并发重复合并；已完成会话的 `complete` 保持幂等。
