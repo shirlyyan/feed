@@ -72,7 +72,6 @@ export function FeedTab({ soundOn, onToggleSound }) {
             item={item}
             active={index === activeIndex}
             muted={!soundOn}
-            onToggleMute={onToggleSound}
           />
         </div>
       ))}
