@@ -53,7 +53,7 @@ sequenceDiagram
 > R2 模式差异：分片不经过 FastAPI。前端先调用
 > `POST /api/uploads/{id}/parts/{n}/presign` 拿预签名 URL，浏览器直接 `PUT` 到 R2；
 > `complete` 提交 `{parts:[{part_number, etag}]}`，后端与 R2 `ListParts` 合并后完成 Multipart，再流式读取对象复算 SHA-256。
-> R2 模式下 Feed 返回预签名播放/封面 URL，浏览器直接从 R2 发 Range 请求；`/media` 路由遇到 R2 路径会 307 重定向。
+> R2 模式下，配置 CDN 公共域名后 Feed 返回稳定的 CDN 播放/封面 URL（`feed-cdn.astromew.com`），浏览器直接发 Range 请求并由 Cloudflare 缓存；未配置公共域名时回退预签名 URL。`/media` 路由遇到 R2 路径会 307 重定向。
 
 要点：
 

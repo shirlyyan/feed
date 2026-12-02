@@ -14,6 +14,7 @@ from botocore.exceptions import ClientError
 from app.config import settings
 
 R2_URI_PREFIX = "r2://"
+R2_CACHE_CONTROL = "public, max-age=31536000, immutable"
 
 
 class R2NotConfigured(Exception):
@@ -74,6 +75,7 @@ class R2Storage:
                 Bucket=self.bucket,
                 Key=key,
                 ContentType=content_type,
+                CacheControl=R2_CACHE_CONTROL,
             )
         except ClientError as exc:
             raise R2OperationError(str(exc)) from exc
@@ -181,7 +183,9 @@ class R2Storage:
         key: str,
         content_type: str | None = None,
     ) -> None:
-        extra = {"ContentType": content_type} if content_type else None
+        extra = {"CacheControl": R2_CACHE_CONTROL}
+        if content_type:
+            extra["ContentType"] = content_type
         try:
             self.client.upload_file(
                 str(local_path),
@@ -193,7 +197,11 @@ class R2Storage:
             raise R2OperationError(str(exc)) from exc
 
     def put_bytes(
-        self, key: str, data: bytes, content_type: str = "application/octet-stream"
+        self,
+        key: str,
+        data: bytes,
+        content_type: str = "application/octet-stream",
+        cache_control: str | None = None,
     ) -> None:
         try:
             self.client.put_object(
@@ -201,6 +209,7 @@ class R2Storage:
                 Key=key,
                 Body=data,
                 ContentType=content_type,
+                CacheControl=cache_control or R2_CACHE_CONTROL,
             )
         except ClientError as exc:
             raise R2OperationError(str(exc)) from exc

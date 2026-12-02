@@ -143,7 +143,8 @@ data/
   3. 浏览器直接 `PUT` 到 R2，读取响应头 `ETag`；
   4. `complete` 提交 `{parts:[{part_number, etag}]}`，服务端与 `ListParts` 合并后完成 Multipart；
   5. 服务端流式读取对象复算 SHA-256。
-- 播放 URL 由预签名 GET 生成（或配置 `FEED_R2_PUBLIC_DEV_DOMAIN` 走自定义域名）
+- 播放 URL：配置 `FEED_R2_PUBLIC_DEV_DOMAIN` 后返回稳定 CDN 地址，如 `https://feed-cdn.astromew.com/...`；未配置时回退预签名 GET
+- CDN：Cloudflare 自定义域名 + Cache Rule（Edge TTL 30 天、Browser TTL 1 天），R2 对象带 `Cache-Control: public, max-age=31536000, immutable`；GET/Range 均验证 `cf-cache-status: HIT`
 - 现有本地视频可用 `scripts/migrate_local_to_r2.py` 迁移；种子脚本在 r2 模式下直接上传源视频到 R2
 - 本地模式仍保留，面试演示不依赖网络
 
