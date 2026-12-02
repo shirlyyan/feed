@@ -6,6 +6,10 @@
 用法（仓库根目录）：
     PYTHONPATH=src/backend uv run --project src/backend \
         python src/backend/scripts/seed_demo_videos.py
+
+    # 素材替换后清理旧种子并重写
+    PYTHONPATH=src/backend uv run --project src/backend \
+        python src/backend/scripts/seed_demo_videos.py --reset
 """
 
 import argparse
@@ -26,21 +30,21 @@ from app.config import PROJECT_ROOT, settings  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.models import Video, VideoRendition  # noqa: E402
 
-# 已下载素材的元数据（来自 mdls 探测）
+# 素材元数据（来自 mdls 探测），全部带 AAC 音轨
 SAMPLES = (
     {
-        "file": "bbb-720p-10s.mp4",
-        "title": "Big Buck Bunny",
-        "duration_ms": 10_000,
-        "width": 1280,
-        "height": 720,
+        "file": "w3c-bunny-trailer.mp4",
+        "title": "Big Buck Bunny Trailer",
+        "duration_ms": 32_959,
+        "width": 853,
+        "height": 480,
     },
     {
-        "file": "jellyfish-720p-10s.mp4",
-        "title": "Jellyfish",
-        "duration_ms": 10_011,
-        "width": 1280,
-        "height": 720,
+        "file": "w3c-sintel-trailer.mp4",
+        "title": "Sintel Trailer",
+        "duration_ms": 52_209,
+        "width": 854,
+        "height": 480,
     },
     {
         "file": "mdn-flower.mp4",
@@ -57,13 +61,25 @@ SAMPLES = (
         "height": 480,
     },
     {
-        "file": "sintel-720p-10s.mp4",
-        "title": "Sintel",
-        "duration_ms": 10_000,
-        "width": 1280,
-        "height": 720,
+        "file": "w3c-movie_300.mp4",
+        "title": "W3C Movie Sample",
+        "duration_ms": 300_044,
+        "width": 320,
+        "height": 240,
     },
 )
+
+# 历史种子标题（含旧的无声音素材），用于 --reset 清理
+SEED_TITLES = {
+    "Big Buck Bunny",
+    "Jellyfish",
+    "MDN Flower",
+    "MDN Friday",
+    "Sintel",
+    "Big Buck Bunny Trailer",
+    "Sintel Trailer",
+    "W3C Movie Sample",
+}
 
 
 def file_sha256(path: Path) -> str:
@@ -87,6 +103,11 @@ def main() -> None:
         default=PROJECT_ROOT / "data" / "samples",
         help="示例视频目录",
     )
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="先删除历史种子视频及其存储文件，再重新写入",
+    )
     args = parser.parse_args()
 
     storage_root = Path(settings.storage_root)
@@ -96,6 +117,28 @@ def main() -> None:
     skipped = 0
 
     with SessionLocal() as db:
+        if args.reset:
+            removed = 0
+            for title in SEED_TITLES:
+                for video in db.scalars(
+                    select(Video).where(Video.title == title)
+                ).all():
+                    shutil.rmtree(
+                        storage_root / "originals" / str(video.id),
+                        ignore_errors=True,
+                    )
+                    shutil.rmtree(
+                        storage_root / "transcoded" / str(video.id),
+                        ignore_errors=True,
+                    )
+                    (storage_root / "covers" / f"{video.id}.jpg").unlink(
+                        missing_ok=True
+                    )
+                    db.delete(video)
+                    removed += 1
+            db.commit()
+            print(f"[reset] 删除历史种子视频 {removed} 条")
+
         for index, sample in enumerate(SAMPLES):
             source = args.samples / sample["file"]
             if not source.is_file():
