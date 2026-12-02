@@ -1,7 +1,7 @@
 # Ticket：阶段 4 — React 上传台与滑动 Feed
 
 - **日期**：2026-12-02
-- **状态**：代码完成，待端到端联调
+- **状态**：代码与作业文档完成，待 FFmpeg 端到端联调
 
 ## 目标
 实现单一 React 应用的双 Tab 界面：分片上传台与全屏滑动 Feed，并在播放端完成预加载、取消与 LRU 缓存。
@@ -12,9 +12,9 @@
 - Feed：全屏 `scroll-snap` 滑动、IntersectionObserver 判定当前项、静音自动播放、播放计数
 - 预加载：后 2 条视频各取前 256 KB Range，最多缓存 3 段；滑动时 abort 旧请求
 - 预加载统计：已缓存段数、已取消次数、缓存字节数
+- 5 项作业文档与 README 索引
 
 ## 不包含
-- 5 项作业文档的最终整理
 - MSE/HLS 直接从部分字节起播
 - 真实视频的端到端联调（等 FFmpeg 安装完成）
 
@@ -28,4 +28,5 @@
 ## 当前验证
 - `npm run build`：成功，41 modules transformed
 - 后端回归：15 passed，3 skipped（FFmpeg 相关），退出码 0
+- 作业文档：`docs/assignment/01-05` 与根目录 `README.md`
 - 日志：`test-results/2026-12-02-stage4-frontend/`
