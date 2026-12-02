@@ -1,0 +1,11 @@
+slides: 5
+0 playing before end test: True
+0 {'paused': False, 't': 1.6, 'd': 33} restarted
+1 playing before end test: True
+1 {'paused': False, 't': 1.6, 'd': 52.2} restarted
+2 playing before end test: True
+2 {'paused': False, 't': 1.6, 'd': 6.2} restarted
+3 playing before end test: True
+3 {'paused': False, 't': 1.6, 'd': 300.1} restarted
+4 playing before end test: True
+4 {'paused': False, 't': 1.6, 'd': 46.6} restarted

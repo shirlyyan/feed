@@ -1,0 +1,11 @@
+action buttons: 20
+progress hit: 5
+mute button: 1
+playing before pause: True
+paused after click: True
+pause indicator visible: True
+resumed after second click: True
+seek ratio: 0.514
+muted after toggle: [False, False, False, False, False]
+screenshot: /Users/shirly/code/feed/test-results/2026-12-02-stage4-frontend/feed-tiktok-ui.png
+errors: ['console.error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'console.error: Failed to load resource: the server responded with a status of 404 (Not Found)']

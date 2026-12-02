@@ -1,0 +1,7 @@
+slides: 5
+0 {'paused': True, 't': 32.7, 'd': 33} STOPPED
+1 {'paused': False, 't': 1.4, 'd': 52.2} restarted
+2 {'paused': False, 't': 1.4, 'd': 6.2} restarted
+3 {'paused': False, 't': 1.4, 'd': 300.1} restarted
+4 {'paused': False, 't': 1.4, 'd': 46.6} restarted
+bad responses: []
