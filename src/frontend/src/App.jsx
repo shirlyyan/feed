@@ -10,20 +10,6 @@ export default function App() {
 
   return (
     <div className="app">
-      <nav className="tabs">
-        <button
-          className={tab === "feed" ? "active" : ""}
-          onClick={() => setTab("feed")}
-        >
-          刷视频
-        </button>
-        <button
-          className={tab === "upload" ? "active" : ""}
-          onClick={() => setTab("upload")}
-        >
-          上传视频
-        </button>
-      </nav>
       <main className={tab === "feed" ? "main feed-main" : "main upload-main"}>
         {tab === "feed" ? (
           <FeedTab
@@ -34,6 +20,41 @@ export default function App() {
           <UploadTab />
         )}
       </main>
+
+      <nav className="bottom-nav">
+        <button
+          type="button"
+          className={tab === "feed" ? "active" : ""}
+          onClick={() => setTab("feed")}
+        >
+          <span className="nav-icon">🏠</span>
+          <span className="nav-label">首页</span>
+        </button>
+
+        <button type="button" title="演示版未接入">
+          <span className="nav-icon">👥</span>
+          <span className="nav-label">朋友</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-create ${tab === "upload" ? "active" : ""}`}
+          aria-label="上传视频"
+          onClick={() => setTab("upload")}
+        >
+          <span className="nav-plus">+</span>
+        </button>
+
+        <button type="button" title="演示版未接入">
+          <span className="nav-icon">💬</span>
+          <span className="nav-label">消息</span>
+        </button>
+
+        <button type="button" title="演示版未接入">
+          <span className="nav-icon">👤</span>
+          <span className="nav-label">我</span>
+        </button>
+      </nav>
     </div>
   );
 }

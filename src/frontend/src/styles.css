@@ -36,32 +36,66 @@ body {
 
 /* ---------- 顶部 Tab ---------- */
 
-.tabs {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px;
-  background: rgba(16, 16, 22, 0.92);
-  border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(12px);
-  z-index: 10;
+.bottom-nav {
+  flex: 0 0 56px;
+  height: 56px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  justify-items: center;
+  background: #000;
+  border-top: 1px solid #1c1c22;
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 20;
 }
 
-.tabs button {
+.bottom-nav button {
   border: 0;
   background: transparent;
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 600;
-  padding: 8px 18px;
-  border-radius: 999px;
+  color: #8a8a93;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   cursor: pointer;
-  transition: color 0.2s, background 0.2s;
 }
 
-.tabs button.active {
+.bottom-nav button.active {
+  color: #fff;
+}
+
+.nav-icon {
+  font-size: 19px;
+  line-height: 1;
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+
+.bottom-nav button.active .nav-icon {
+  filter: brightness(0) invert(1);
+  opacity: 1;
+}
+
+.nav-label {
+  font-size: 10px;
+}
+
+.bottom-nav button.nav-create {
+  width: 46px;
+  height: 30px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: #fff;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+}
+
+.nav-plus {
+  font-size: 22px;
+  line-height: 1;
 }
 
 .main {
@@ -121,7 +155,7 @@ body {
   position: absolute;
   left: 16px;
   right: 72px;
-  bottom: 40px;
+  bottom: 72px;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
   pointer-events: none;
 }
@@ -159,7 +193,7 @@ body {
 .action-rail {
   position: absolute;
   right: 12px;
-  bottom: 110px;
+  bottom: 140px;
   z-index: 12;
   display: flex;
   flex-direction: column;
@@ -248,7 +282,7 @@ body {
 
 .feed-mute {
   position: fixed;
-  top: 60px;
+  top: calc(16px + env(safe-area-inset-top));
   right: 14px;
   z-index: 30;
   width: 42px;
@@ -289,7 +323,7 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 26px;
   z-index: 15;
   height: 22px;
   display: flex;
@@ -317,10 +351,23 @@ body {
   transition: width 0.1s linear;
 }
 
+.slide-time {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 4px;
+  z-index: 15;
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.62);
+  pointer-events: none;
+}
+
 .feed-stats {
   position: fixed;
   left: 12px;
-  top: 62px;
+  top: calc(16px + env(safe-area-inset-top));
   padding: 6px 10px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.55);

@@ -11,6 +11,7 @@ export function VideoSlide({ item, active, muted }) {
   const toastTimer = useRef(null);
 
   const [progress, setProgress] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -18,7 +19,13 @@ export function VideoSlide({ item, active, muted }) {
   const [toast, setToast] = useState("");
 
   const url = pickPlaybackUrl(item);
-  const seconds = Math.round((item.duration_ms ?? 0) / 1000);
+  const durationSeconds = (item.duration_ms ?? 0) / 1000;
+  const formatTime = (value) => {
+    if (!Number.isFinite(value) || value < 0) return "0:00";
+    const minutes = Math.floor(value / 60);
+    const secs = Math.floor(value % 60);
+    return `${minutes}:${String(secs).padStart(2, "0")}`;
+  };
 
   // 同步播放状态、进度与播放结束后的重播兜底
   useEffect(() => {
@@ -28,6 +35,7 @@ export function VideoSlide({ item, active, muted }) {
     const handleTime = () => {
       if (video.duration > 0) {
         setProgress(Math.min(100, (video.currentTime / video.duration) * 100));
+        setCurrentTime(video.currentTime);
       }
     };
     const handlePlay = () => setPlaying(true);
@@ -60,6 +68,7 @@ export function VideoSlide({ item, active, muted }) {
       playedRef.current = false;
       setPlaying(false);
       setProgress(0);
+      setCurrentTime(0);
       if (video) {
         video.pause();
         video.currentTime = 0;
@@ -132,6 +141,7 @@ export function VideoSlide({ item, active, muted }) {
     );
     video.currentTime = ratio * video.duration;
     setProgress(ratio * 100);
+    setCurrentTime(video.currentTime);
   };
 
   const handlePointerDown = (event) => {
@@ -228,7 +238,7 @@ export function VideoSlide({ item, active, muted }) {
         <h2>@feed</h2>
         <p className="slide-caption">{item.title}</p>
         <p className="slide-meta-sub">
-          {item.play_count} 次播放 · {seconds} 秒 · 点击画面暂停/播放
+          {item.play_count} 次播放 · {Math.round(durationSeconds)} 秒 · 点击画面暂停/播放
         </p>
         <p className="slide-music">♫ 原声 · {item.title}</p>
       </div>
@@ -244,6 +254,11 @@ export function VideoSlide({ item, active, muted }) {
         <div className="slide-progress">
           <div style={{ width: `${progress}%` }} />
         </div>
+      </div>
+
+      <div className="slide-time">
+        <span>{formatTime(currentTime)}</span>
+        <span>{formatTime(durationSeconds)}</span>
       </div>
     </section>
   );
