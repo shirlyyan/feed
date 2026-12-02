@@ -48,13 +48,6 @@ SAMPLES = (
         "height": 480,
     },
     {
-        "file": "mdn-flower.mp4",
-        "title": "MDN Flower",
-        "duration_ms": 5_011,
-        "width": 960,
-        "height": 540,
-    },
-    {
         "file": "mdn-friday.mp4",
         "title": "MDN Friday",
         "duration_ms": 6_166,
