@@ -1,0 +1,21 @@
+# 项目研发规范与 AI 协作红线
+
+#### 一、目录与多端边界
+- 业务源码统一放入 `src/`（多端项目按 `src/backend/`、`src/frontend/`、`src/mobile/` 拆分）。
+- 测试代码统一放入 `test/`；每次测试或压测日志与证据存入 `test-results/[YYYY-MM-DD]-[brief-description]/`。
+- 禁止在未经确认的情况下随意新建未约定的顶层目录。
+
+#### 二、文档分工与架构同步纪律
+- `docs/spec.md`：需求规格说明书（唯一需求准绳，SSOT）。
+- `docs/architecture.md`：系统架构、目录职责、各端边界与存储/接口契约。
+- 若改动新增了目录、核心模块或调整了技术栈/存储/接口契约，提交前必须同步更新 `docs/architecture.md` 与本文件。
+
+#### 三、技术栈与确定性验证门禁
+- **项目形态与技术栈**：*(待需求对齐后补充)*
+- **检查与测试命令**：*(待技术栈确定后补充)*
+- 每次修改代码后必须执行检查与测试，并将完整运行日志存入 `test-results/[YYYY-MM-DD]-[brief-description]/`（退出码非 0 禁止提交）。
+
+#### 四、会话与状态交接纪律
+- 新需求先写入 `docs/spec.md` 草案并用 `/grill-me` 对齐边界，确认后用 `/to-spec` 冻结，禁止未对齐直接写业务代码。
+- 单次窗口只推进 1 个垂直切片 Ticket（`docs/tickets/`）。
+- 每次阶段切换、Ticket 完成或执行 `/clear` 前，必须运行 `/handoff` 在 `docs/handoffs/` 生成 `[YYYY-MM-DD]-[brief-description].md`；新窗口启动时优先读取 `CLAUDE.md`、`docs/architecture.md` 和 `docs/handoffs/` 下最新交接单。
