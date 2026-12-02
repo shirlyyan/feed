@@ -54,12 +54,12 @@ src/backend/app/
 
 ```text
 src/frontend/src/
-├── App.jsx                 两个 Tab 的切换
+├── App.jsx                 Feed/上传页与底部导航切换
 ├── api.js                  fetch 封装与错误提取
 ├── components/
 │   ├── UploadTab.jsx       选择/拖拽、哈希、分片、进度、转码轮询
 │   ├── FeedTab.jsx         全屏滑动容器、可见项判定、无限加载
-│   └── VideoSlide.jsx      单个视频播放、静音、播放计数
+│   └── VideoSlide.jsx      播放/暂停、进度与时间、右侧操作栏
 ├── hooks/
 │   ├── useFeed.js          游标分页与去重追加
 │   ├── usePreload.js       后 2 条预加载、LRU、Abort 取消

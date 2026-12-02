@@ -1,0 +1,13 @@
+
+> feed-frontend@0.1.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.44 kB │ gzip:  0.31 kB
+dist/assets/index-CQS1a3XF.css    7.32 kB │ gzip:  2.14 kB
+dist/assets/index-0l7CoZ-d.js   239.85 kB │ gzip: 75.39 kB
+✓ built in 512ms

@@ -1,0 +1,8 @@
+bottom nav buttons: 5
+time labels: 0:01 0:32
+progress box: {'x': 0, 'y': 828, 'width': 430, 'height': 22}
+nav box: {'x': 0, 'y': 876, 'width': 430, 'height': 56}
+paused after tap: True
+screenshot: /Users/shirly/code/feed/test-results/2026-12-02-stage4-frontend/feed-tiktok-bottomnav.png
+upload card visible: True
+feed visible after home: True

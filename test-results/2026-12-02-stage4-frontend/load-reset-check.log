@@ -1,0 +1,2 @@
+src: /media/videos/36b29353-5795-424f-8808-308e57d00c7c/480p.mp4
+{'paused': True, 't': 3.221774, 'd': 33.002667, 'error': 'PipelineStatus::PIPELINE_ERROR_DECODE: video decode error!', 'replays': 1, 'loop': False}

@@ -47,13 +47,13 @@ feed/
 │       ├── index.html
 │       └── src/
 │           ├── main.jsx
-│           ├── App.jsx                # 顶部 Tab 切换
+│           ├── App.jsx                # Feed/上传页与底部导航切换
 │           ├── api.js                 # 后端请求封装
 │           ├── styles.css
 │           ├── components/
 │           │   ├── UploadTab.jsx      # 选择/哈希/分片/进度/转码状态
 │           │   ├── FeedTab.jsx        # 全屏滑动容器 + IntersectionObserver
-│           │   └── VideoSlide.jsx     # 单条视频播放/静音/播放计数
+│           │   └── VideoSlide.jsx     # 播放/暂停、进度与时间、右侧操作栏
 │           ├── hooks/
 │           │   ├── useFeed.js         # 游标无限加载
 │           │   ├── usePreload.js      # 预加载 + LRU + 取消
@@ -210,7 +210,11 @@ data/
 - `scroll-snap-type: y mandatory` + 每个 slide 占满视口，实现上下滑动。
 - `IntersectionObserver`（阈值 0.6）判定当前可见视频，只播放当前项。
 - 进入可见区时调用播放计数接口；离开时暂停并归零。
-- 默认静音自动播放，点击画面或按钮切换声音。
+- 默认静音自动播放；右上角是全局声音开关，切换视频或底部 Tab 后仍保持。
+- 点击画面暂停/播放；底部进度条可点击/拖动跳转，下方显示当前时间与总时长。
+- 底部抖音式导航：首页 / 朋友 / + / 消息 / 我；`+` 进入上传台。
+- 右侧操作栏：头像、点赞、评论、收藏、分享、音乐碟（目前为 UI 演示，社交数据未接后端）。
+- 播放结束统一由 `ended` 兜底重置并重播，避免不同 MP4 封装下 `loop` 行为不一致。
 
 **预加载 / 取消 / LRU**
 
