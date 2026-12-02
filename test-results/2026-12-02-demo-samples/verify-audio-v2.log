@@ -1,0 +1,21 @@
+---FEED---
+---AUDIO AUDIT---
+OK    data/samples/w3c-movie_300.mp4
+OK    data/samples/mdn-friday.mp4
+OK    data/samples/filesamples-ocean-960x400.mp4
+OK    data/samples/w3c-sintel-trailer.mp4
+OK    data/samples/w3c-bunny-trailer.mp4
+OK    data/samples/mdn-flower.mp4
+OK    data/transcoded/40900644-2c96-40d7-8d08-d124e135c87c/480p.mp4
+OK    data/transcoded/bc08b233-dcaa-46d7-aaf1-e8728d23628f/480p.mp4
+OK    data/transcoded/079f1b9a-713c-4ff5-9d76-85616c69af88/480p.mp4
+OK    data/transcoded/1ec1f1e6-c033-4c3f-b26f-6cd5e2999516/400p.mp4
+OK    data/transcoded/1a86f8c4-e2c2-4c29-8f29-d3cd367ec6cd/240p.mp4
+OK    data/transcoded/7cab4c25-2c74-47b7-a3fe-3745e703843c/540p.mp4
+items: 6
+- Big Buck Bunny Trailer | 480p | /media/videos/40900644-2c96-40d7-8d08-d124e135c87c/480p.mp4
+- Sintel Trailer | 480p | /media/videos/079f1b9a-713c-4ff5-9d76-85616c69af88/480p.mp4
+- MDN Flower | 540p | /media/videos/7cab4c25-2c74-47b7-a3fe-3745e703843c/540p.mp4
+- MDN Friday | 480p | /media/videos/bc08b233-dcaa-46d7-aaf1-e8728d23628f/480p.mp4
+- W3C Movie Sample | 240p | /media/videos/1a86f8c4-e2c2-4c29-8f29-d3cd367ec6cd/240p.mp4
+- Ocean with Audio | 400p | /media/videos/1ec1f1e6-c033-4c3f-b26f-6cd5e2999516/400p.mp4

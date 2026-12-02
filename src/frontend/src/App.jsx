@@ -5,6 +5,8 @@ import { UploadTab } from "./components/UploadTab";
 
 export default function App() {
   const [tab, setTab] = useState("feed");
+  // 声音开关放在 App 层：切换视频、切换 Tab 都保持用户选择
+  const [soundOn, setSoundOn] = useState(false);
 
   return (
     <div className="app">
@@ -23,7 +25,14 @@ export default function App() {
         </button>
       </nav>
       <main className={tab === "feed" ? "main feed-main" : "main upload-main"}>
-        {tab === "feed" ? <FeedTab /> : <UploadTab />}
+        {tab === "feed" ? (
+          <FeedTab
+            soundOn={soundOn}
+            onToggleSound={() => setSoundOn((value) => !value)}
+          />
+        ) : (
+          <UploadTab />
+        )}
       </main>
     </div>
   );

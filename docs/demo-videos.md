@@ -11,9 +11,10 @@
 | `w3c-movie_300.mp4` | 300.0s | 320×240 | 2.6 MB | AAC 1ch | W3C HTML5 示例素材，仅本地演示；再分发前请确认许可 |
 | `mdn-flower.mp4` | 5.0s | 960×540 | 1.1 MB | AAC 2ch | MDN Web Docs，CC0 |
 | `mdn-friday.mp4` | 6.2s | 640×480 | 503 KB | AAC 2ch | MDN Web Docs，CC0 |
+| `filesamples-ocean-960x400.mp4` | 46.6s | 960×400 | 17 MB | AAC 2ch | filesamples.com 示例素材，仅本地演示 |
 
 > 之前使用的 test-videos.co.uk 720p 样片只有 H.264 视频轨、没有音轨，已移除。
-> 当前 5 条素材均已通过 `afinfo` 确认包含 AAC 音轨。
+> 当前 6 条素材均已通过 `afinfo` 确认包含 AAC 音轨。
 
 完整 SHA-256：
 
@@ -23,6 +24,7 @@ b670602fa00934ca27c4351bb0efe7ea7a07fae57284e44226025eeed7c51254  w3c-sintel-tra
 80c548058688a577ce9ca501cf9807311b95cc526cc82d292ec7e138e42257de  w3c-movie_300.mp4
 0cd83d944a6ca7822b4a8306cecc60a36e859b041f6702c6a1ad9ead78924451  mdn-flower.mp4
 339504acdef44f4e50c760e657cf76a8df60f25c91a239682abda56ac1886e90  mdn-friday.mp4
+be278117d82975288e69652a42db9ef32c8aa8f48be251ebd2043731ea2da568  filesamples-ocean-960x400.mp4
 ```
 
 检查音轨：
@@ -49,6 +51,8 @@ curl -fL -o mdn-flower.mp4 \
   "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
 curl -fL -o mdn-friday.mp4 \
   "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/friday.mp4"
+curl -fL -o filesamples-ocean-960x400.mp4 \
+  "https://filesamples.com/samples/video/mp4/sample_960x400_ocean_with_audio.mp4"
 ```
 
 ## 2. 生成竖屏演示素材（FFmpeg 安装后）
@@ -99,7 +103,7 @@ PYTHONPATH=src/backend uv run --project src/backend \
 脚本会：
 
 - 先删除历史种子视频（含旧的无声音素材）及其存储文件；
-- 读取 `data/samples/` 下的 5 条带音频视频；
+- 读取 `data/samples/` 下的 6 条带音频视频；
 - 计算文件 SHA-256，跳过已存在的记录（幂等）；
 - 复制到 `data/originals/{video_id}/original.mp4` 与 `data/transcoded/{video_id}/{quality}.mp4`；
 - 写入 `videos` 与 `video_renditions`，状态直接为 `ready`。
@@ -110,6 +114,6 @@ PYTHONPATH=src/backend uv run --project src/backend \
 
 1. 先跑种子脚本，打开前端 Feed，验证滑动、自动播放、声音、预加载统计。
 2. 浏览器 Network 面板确认 `206 Partial Content` 与 `Content-Range`。
-3. 默认静音自动播放；点击画面或右上角按钮开启声音。
+3. 默认静音自动播放；点击画面或右上角按钮开启声音，开关是全局的，切到下一条视频仍保持。
 4. FFmpeg 就绪后，上传 `data/samples/vertical-*.mp4` 走完整上传 → 转码链路。
 5. 再用同一文件上传一次，演示秒传。

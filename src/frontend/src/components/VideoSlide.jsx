@@ -1,19 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { api } from "../api";
 import { pickPlaybackUrl } from "../lib/playback";
 
-export function VideoSlide({ item, active }) {
+export function VideoSlide({ item, active, muted, onToggleMute }) {
   const videoRef = useRef(null);
   const playedRef = useRef(false);
-  const [muted, setMuted] = useState(true);
 
   useEffect(() => {
     const video = videoRef.current;
 
     if (!active) {
       playedRef.current = false;
-      setMuted(true);
       if (video) {
         video.pause();
         video.currentTime = 0;
@@ -45,7 +43,7 @@ export function VideoSlide({ item, active }) {
           loop
           playsInline
           preload={active ? "auto" : "metadata"}
-          onClick={() => setMuted((value) => !value)}
+          onClick={onToggleMute}
         />
       ) : (
         <div className="slide-error">该视频没有可用档位</div>
@@ -57,15 +55,6 @@ export function VideoSlide({ item, active }) {
           {item.play_count} 次播放 · {seconds} 秒 · 点击画面切换声音
         </p>
       </div>
-
-      <button
-        className="mute-btn"
-        type="button"
-        aria-label={muted ? "打开声音" : "静音"}
-        onClick={() => setMuted((value) => !value)}
-      >
-        {muted ? "🔇" : "🔊"}
-      </button>
     </section>
   );
 }

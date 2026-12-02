@@ -15,6 +15,7 @@
 import argparse
 import hashlib
 import shutil
+import subprocess
 import sys
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -67,6 +68,13 @@ SAMPLES = (
         "width": 320,
         "height": 240,
     },
+    {
+        "file": "filesamples-ocean-960x400.mp4",
+        "title": "Ocean with Audio",
+        "duration_ms": 46_590,
+        "width": 960,
+        "height": 400,
+    },
 )
 
 # 历史种子标题（含旧的无声音素材），用于 --reset 清理
@@ -79,6 +87,7 @@ SEED_TITLES = {
     "Big Buck Bunny Trailer",
     "Sintel Trailer",
     "W3C Movie Sample",
+    "Ocean with Audio",
 }
 
 
@@ -88,6 +97,19 @@ def file_sha256(path: Path) -> str:
         for chunk in iter(lambda: fh.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def has_audio(path: Path) -> bool:
+    """macOS 用 afinfo 检查音轨；没有 afinfo 的环境不阻断。"""
+    afinfo = shutil.which("afinfo")
+    if afinfo is None:
+        return True
+    result = subprocess.run(
+        [afinfo, str(path)],
+        capture_output=True,
+        text=True,
+    )
+    return result.returncode == 0
 
 
 def bitrate_kbps(size: int, duration_ms: int) -> int:
@@ -143,6 +165,11 @@ def main() -> None:
             source = args.samples / sample["file"]
             if not source.is_file():
                 print(f"[skip] 文件不存在: {source}")
+                skipped += 1
+                continue
+
+            if not has_audio(source):
+                print(f"[skip] 无音轨: {source}")
                 skipped += 1
                 continue
 

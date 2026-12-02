@@ -4,7 +4,7 @@ import { useFeed } from "../hooks/useFeed";
 import { usePreload } from "../hooks/usePreload";
 import { VideoSlide } from "./VideoSlide";
 
-export function FeedTab() {
+export function FeedTab({ soundOn, onToggleSound }) {
   const { items, loadMore, loading, error, hasMore } = useFeed(5);
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef(null);
@@ -68,9 +68,23 @@ export function FeedTab() {
     <div className="feed" ref={containerRef}>
       {items.map((item, index) => (
         <div className="slide-wrap" key={item.id} data-index={index}>
-          <VideoSlide item={item} active={index === activeIndex} />
+          <VideoSlide
+            item={item}
+            active={index === activeIndex}
+            muted={!soundOn}
+            onToggleMute={onToggleSound}
+          />
         </div>
       ))}
+
+      <button
+        className="feed-mute"
+        type="button"
+        aria-label={soundOn ? "静音" : "打开声音"}
+        onClick={onToggleSound}
+      >
+        {soundOn ? "🔊" : "🔇"}
+      </button>
 
       <div className="feed-stats">
         预加载 {preload.cached} 段 · 已取消 {preload.cancelled} 次 ·{" "}
