@@ -15,6 +15,7 @@
 - **数据库**：复用本机已有 Docker 容器 `pgsql`（PostgreSQL 18，端口 5432），业务库 `feed`、测试库 `feed_test`，账号 `feed/feed`；不要改动同容器内其他库。
 - **Redis**：复用本机已有 Docker 容器 `redis`（redis:7-alpine，端口 6379，密码 `changethis`，AOF 开启）；Celery broker 用 0 号库，结果后端用 1 号库。
 - **FFmpeg**：本机 Homebrew 安装，Celery worker 直接调用 `ffmpeg` / `ffprobe`。
+- **存储**：`FEED_FILE_STORAGE=local|r2`，默认 local；R2 配置在 `src/backend/.env`（已被 git 忽略，禁止提交密钥）。R2 桶 `feed-demo`，上传走 Multipart 预签名。
 - **检查与测试命令**（在仓库根目录执行）：
   - 安装依赖：`uv sync --project src/backend`
   - 运行测试：`uv run --project src/backend pytest test/backend -v`

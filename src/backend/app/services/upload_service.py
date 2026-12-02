@@ -2,6 +2,7 @@
 
 import logging
 import math
+import mimetypes
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -10,8 +11,13 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.config import FileStorageEnum, settings
 from app.models import UploadPart, UploadSession, Video
+from app.services.r2_storage import (
+    R2OperationError,
+    R2Storage,
+    get_r2_storage,
+)
 from app.services.storage import Storage
 
 logger = logging.getLogger(__name__)
@@ -19,6 +25,10 @@ logger = logging.getLogger(__name__)
 
 class UploadNotFound(Exception):
     """会话不存在。"""
+
+
+class PresignedUploadRequired(Exception):
+    """R2 会话必须用预签名 URL 上传分片。"""
 
 
 class UploadNotActive(Exception):
@@ -59,6 +69,17 @@ class UploadService:
         self.db = db
         self.storage = storage
         self.chunk_size = chunk_size or settings.upload_chunk_size
+        self._r2: R2Storage | None = None
+
+    @property
+    def use_r2(self) -> bool:
+        return settings.file_storage == FileStorageEnum.R2
+
+    @property
+    def r2(self) -> R2Storage:
+        if self._r2 is None:
+            self._r2 = get_r2_storage()
+        return self._r2
 
     # ---------- 上传前检查 ----------
 
@@ -94,7 +115,8 @@ class UploadService:
                 "upload_id": session.id,
                 "chunk_size": session.chunk_size,
                 "total_chunks": session.total_chunks,
-                "uploaded_parts": self._uploaded_parts(session.id),
+                "uploaded_parts": self._uploaded_parts_for_session(session),
+                "storage": "r2" if session.r2_upload_id else "local",
             }
 
         # 3) 新会话：total_chunks 向上取整
@@ -109,6 +131,28 @@ class UploadService:
             expires_at=now + timedelta(hours=settings.upload_session_ttl_hours),
         )
         self.db.add(session)
+
+        if self.use_r2:
+            self.db.flush()  # 拿到 session.id，拼 R2 key
+            key = f"originals/{session.id}/original.mp4"
+            content_type = mimetypes.guess_type(file_name)[0] or "video/mp4"
+            try:
+                upload_id = self.r2.create_multipart(key, content_type)
+            except Exception:
+                self.db.rollback()
+                raise
+            session.r2_key = key
+            session.r2_upload_id = upload_id
+            self.db.commit()
+            self.db.refresh(session)
+            return {
+                "mode": "new",
+                "upload_id": session.id,
+                "chunk_size": session.chunk_size,
+                "total_chunks": session.total_chunks,
+                "storage": "r2",
+            }
+
         self.db.commit()
         self.db.refresh(session)
         return {
@@ -116,6 +160,7 @@ class UploadService:
             "upload_id": session.id,
             "chunk_size": session.chunk_size,
             "total_chunks": session.total_chunks,
+            "storage": "local",
         }
 
     # ---------- 分片落盘 ----------
@@ -128,6 +173,8 @@ class UploadService:
             raise UploadNotFound
         if session.status != "active":
             raise UploadNotActive
+        if session.r2_upload_id:
+            raise PresignedUploadRequired
         if not 1 <= part_number <= session.total_chunks:
             raise InvalidPart(part_number, session.total_chunks)
 
@@ -177,9 +224,28 @@ class UploadService:
         self.db.refresh(part)
         return part
 
+    def presign_part(self, upload_id: uuid.UUID, part_number: int) -> str:
+        """给 R2 会话签发单个分片的预签名 PUT URL。"""
+        session = self.db.get(UploadSession, upload_id)
+        if session is None:
+            raise UploadNotFound
+        if session.status != "active":
+            raise UploadNotActive
+        if not session.r2_upload_id or not session.r2_key:
+            raise PresignedUploadRequired
+        if not 1 <= part_number <= session.total_chunks:
+            raise InvalidPart(part_number, session.total_chunks)
+        return self.r2.presign_upload_part(
+            session.r2_key, session.r2_upload_id, part_number
+        )
+
     # ---------- 合并 ----------
 
-    def complete(self, upload_id: uuid.UUID) -> Video:
+    def complete(
+        self,
+        upload_id: uuid.UUID,
+        parts: list[dict] | None = None,
+    ) -> Video:
         session = self.db.scalar(
             select(UploadSession)
             .where(UploadSession.id == upload_id)
@@ -193,6 +259,9 @@ class UploadService:
             return self.db.get(Video, session.video_id)
         if session.status != "active":
             raise UploadNotActive
+
+        if session.r2_upload_id:
+            return self._complete_r2(session, parts)
 
         uploaded = set(self._uploaded_parts(upload_id))
         expected = set(range(1, session.total_chunks + 1))
@@ -267,13 +336,102 @@ class UploadService:
             self._enqueue_transcode(video.id)
         return video
 
+    def _complete_r2(
+        self, session: UploadSession, parts: list[dict] | None
+    ) -> Video:
+        session_id = session.id
+        key = session.r2_key
+        upload_id = session.r2_upload_id
+        if not key or not upload_id:
+            raise R2OperationError("R2 multipart session is incomplete")
+
+        if not parts:
+            parts = self.r2.list_parts(key, upload_id)
+
+        expected = set(range(1, session.total_chunks + 1))
+        provided = {int(part["part_number"]) for part in parts}
+        invalid = sorted(provided - expected)
+        if invalid:
+            raise InvalidPart(invalid[0], session.total_chunks)
+        missing = sorted(expected - provided)
+        if missing:
+            raise IncompleteUpload(missing)
+
+        session.status = "merging"
+        self.db.commit()
+
+        try:
+            self.r2.complete_multipart(key, upload_id, parts)
+            head = self.r2.head(key)
+            if head["ContentLength"] != session.file_size:
+                raise PartSizeMismatch(
+                    session.file_size, head["ContentLength"]
+                )
+            if settings.r2_verify_sha256:
+                actual_hash = self.r2.stream_sha256(key)
+                if actual_hash != session.file_hash:
+                    raise HashMismatch
+        except (HashMismatch, PartSizeMismatch):
+            self._safe_r2_delete(key)
+            session.status = "failed"
+            self.db.commit()
+            raise
+        except Exception:
+            session.status = "failed"
+            self.db.commit()
+            raise
+
+        video = Video(
+            id=uuid.uuid4(),
+            title=Path(session.file_name).stem or "untitled",
+            file_hash=session.file_hash,
+            original_path=self.r2.uri(key),
+            original_size=session.file_size,
+            status="uploaded",
+        )
+        self.db.add(video)
+        should_dispatch = True
+
+        try:
+            self.db.flush()
+            session.status = "completed"
+            session.video_id = video.id
+            self.db.commit()
+        except IntegrityError:
+            # 并发下同 hash 已被别的会话写入
+            self.db.rollback()
+            self._safe_r2_delete(key)
+            session = self.db.scalar(
+                select(UploadSession)
+                .where(UploadSession.id == session_id)
+                .with_for_update()
+            )
+            existing = self.db.scalar(
+                select(Video).where(Video.file_hash == session.file_hash)
+            )
+            session.status = "completed"
+            session.video_id = existing.id
+            self.db.commit()
+            video = existing
+            should_dispatch = False
+
+        if should_dispatch:
+            self._enqueue_transcode(video.id)
+        return video
+
+    def _safe_r2_delete(self, key: str) -> None:
+        try:
+            self.r2.delete(key)
+        except Exception:
+            logger.exception("failed to delete R2 object %s", key)
+
     # ---------- 查询/放弃 ----------
 
     def get_status(self, upload_id: uuid.UUID) -> tuple[UploadSession, list[int]]:
         session = self.db.get(UploadSession, upload_id)
         if session is None:
             raise UploadNotFound
-        return session, self._uploaded_parts(upload_id)
+        return session, self._uploaded_parts_for_session(session)
 
     def abort(self, upload_id: uuid.UUID) -> None:
         session = self.db.scalar(
@@ -285,9 +443,18 @@ class UploadService:
             raise UploadNotFound
         if session.status == "completed":
             raise UploadNotActive
+        if session.r2_upload_id and session.r2_key:
+            try:
+                self.r2.abort_multipart(
+                    session.r2_key, session.r2_upload_id
+                )
+            except Exception:
+                logger.exception("failed to abort R2 multipart upload")
+            self._safe_r2_delete(session.r2_key)
+        else:
+            self.storage.cleanup_upload(upload_id)
         session.status = "aborted"
         self.db.commit()
-        self.storage.cleanup_upload(upload_id)
 
     # ---------- 内部工具 ----------
 
@@ -302,6 +469,19 @@ class UploadService:
             transcode_video.delay(str(video_id))
         except Exception:
             logger.exception("failed to enqueue transcode task for %s", video_id)
+
+    def _uploaded_parts_for_session(self, session: UploadSession) -> list[int]:
+        if session.r2_upload_id and session.r2_key:
+            # Multipart 完成后 ListParts 会失败，非 active 会话不再查询
+            if session.status != "active":
+                return []
+            return [
+                part["part_number"]
+                for part in self.r2.list_parts(
+                    session.r2_key, session.r2_upload_id
+                )
+            ]
+        return self._uploaded_parts(session.id)
 
     def _uploaded_parts(self, upload_id: uuid.UUID) -> list[int]:
         return list(

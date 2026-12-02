@@ -1,0 +1,8 @@
+check: 200 {'mode': 'new', 'video_id': None, 'upload_id': '324264ef-f286-478b-9b89-75d5ca6fdd80', 'chunk_size': 5242880, 'total_chunks': 1, 'uploaded_parts': [], 'storage': 'r2'}
+presign: 200 part: 1
+direct PUT: 200 etag: "a4cf0db531a84b63e734701e4fa9cbae"
+complete: 200 {'video_id': '9e63aeb7-759f-4482-9873-340f9f7a4fb2', 'status': 'uploaded'}
+check again: 200 {'mode': 'instant', 'video_id': '9e63aeb7-759f-4482-9873-340f9f7a4fb2', 'upload_id': None, 'chunk_size': None, 'total_chunks': None, 'uploaded_parts': [], 'storage': None}
+r2 head size: 1200000
+r2 hash match: True
+cleanup: ok

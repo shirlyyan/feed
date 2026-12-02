@@ -30,6 +30,22 @@ class UploadCheckResponse(BaseModel):
     chunk_size: int | None = None
     total_chunks: int | None = None
     uploaded_parts: list[int] = Field(default_factory=list)
+    storage: Literal["local", "r2"] | None = None
+
+
+class PartETag(BaseModel):
+    part_number: int = Field(..., ge=1)
+    etag: str = Field(..., min_length=1)
+
+
+class CompleteUploadRequest(BaseModel):
+    # R2 直传时由客户端回传每个分片的 ETag
+    parts: list[PartETag] | None = None
+
+
+class PresignPartResponse(BaseModel):
+    part_number: int
+    url: str
 
 
 class PartResponse(BaseModel):
@@ -49,3 +65,4 @@ class UploadStatusResponse(BaseModel):
     chunk_size: int
     total_chunks: int
     uploaded_parts: list[int]
+    storage: Literal["local", "r2"] = "local"

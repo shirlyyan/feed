@@ -4,24 +4,36 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Body,
+    Depends,
+    File,
+    HTTPException,
+    UploadFile,
+    status,
+)
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import get_storage
 from app.schemas.upload import (
     CompleteResponse,
+    CompleteUploadRequest,
     PartResponse,
+    PresignPartResponse,
     UploadCheckRequest,
     UploadCheckResponse,
     UploadStatusResponse,
 )
+from app.services.r2_storage import R2NotConfigured, R2OperationError
 from app.services.storage import Storage
 from app.services.upload_service import (
     HashMismatch,
     IncompleteUpload,
     InvalidPart,
     PartSizeMismatch,
+    PresignedUploadRequired,
     UploadNotFound,
     UploadNotActive,
     UploadService,
@@ -75,6 +87,21 @@ def _call(fn: Callable[..., Any], *args: Any) -> Any:
             status_code=400,
             detail="file hash mismatch, upload rejected",
         ) from exc
+    except PresignedUploadRequired as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="this upload session requires a presigned upload URL",
+        ) from exc
+    except R2NotConfigured as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"R2 storage is not configured: {exc}",
+        ) from exc
+    except R2OperationError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"R2 storage operation failed: {exc}",
+        ) from exc
 
 
 @router.post("/check", response_model=UploadCheckResponse)
@@ -106,13 +133,33 @@ async def upload_part(
     )
 
 
+@router.post(
+    "/{upload_id}/parts/{part_number}/presign",
+    response_model=PresignPartResponse,
+)
+def presign_part(
+    upload_id: uuid.UUID,
+    part_number: int,
+    service: UploadService = Depends(get_service),
+) -> PresignPartResponse:
+    """R2 模式：返回单个分片的预签名 PUT URL。"""
+    url = _call(service.presign_part, upload_id, part_number)
+    return PresignPartResponse(part_number=part_number, url=url)
+
+
 @router.post("/{upload_id}/complete", response_model=CompleteResponse)
 def complete_upload(
     upload_id: uuid.UUID,
+    payload: CompleteUploadRequest | None = Body(default=None),
     service: UploadService = Depends(get_service),
 ) -> CompleteResponse:
-    """校验分片齐全与整体哈希，通过后落盘并写入 videos。"""
-    video = _call(service.complete, upload_id)
+    """校验分片齐全与整体哈希，通过后落盘/完成 R2 Multipart。"""
+    parts = (
+        [item.model_dump() for item in payload.parts]
+        if payload and payload.parts
+        else None
+    )
+    video = _call(service.complete, upload_id, parts)
     return CompleteResponse(video_id=video.id, status=video.status)
 
 
@@ -128,6 +175,7 @@ def get_upload_status(
         chunk_size=session.chunk_size,
         total_chunks=session.total_chunks,
         uploaded_parts=uploaded_parts,
+        storage="r2" if session.r2_upload_id else "local",
     )
 
 

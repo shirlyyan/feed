@@ -50,6 +50,9 @@ class UploadSession(Base):
         ForeignKey("videos.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # R2 模式：S3 Multipart UploadId 与最终 object key
+    r2_upload_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    r2_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

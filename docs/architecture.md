@@ -36,6 +36,7 @@ feed/
 │   │       │   └── feed.py
 │   │       ├── services/
 │   │       │   ├── storage.py         # 本地目录模拟对象存储
+│   │       │   ├── r2_storage.py      # Cloudflare R2 / S3 兼容封装
 │   │       │   ├── upload_service.py  # 秒传 / 续传 / 合并
 │   │       │   ├── transcode_service.py # ffprobe / ffmpeg / 进度
 │   │       │   ├── range.py           # Range 头解析
@@ -85,7 +86,7 @@ feed/
 #### 三、数据库表（PostgreSQL 18）
 
 - **`videos`**：id、title、file_hash（UNIQUE）、original_path、original_size、status、duration_ms/width/height/cover_path（阶段 2 回填）、play_count、created_at、updated_at。
-- **`upload_sessions`**：id、file_hash、file_name、file_size、chunk_size、total_chunks、status（active/merging/completed/failed/aborted/expired）、video_id、expires_at、时间戳；索引 `(file_hash, file_size, status)`。
+- **`upload_sessions`**：id、file_hash、file_name、file_size、chunk_size、total_chunks、status（active/merging/completed/failed/aborted/expired）、video_id、r2_upload_id、r2_key、expires_at、时间戳；索引 `(file_hash, file_size, status)`。
 - **`upload_parts`**：upload_id、part_number、size、sha256、storage_path；唯一约束 `(upload_id, part_number)`，重复上传即覆盖。
 
 > 已上传片数不单独存字段，一律从 `upload_parts` 聚合，避免派生数据不一致。
@@ -113,16 +114,30 @@ feed/
 7. 摘要与客户端声明不一致：会话置 `failed`、清理临时文件、返回 400。
 8. 一致：原子移动到 `originals/{video_id}/original.mp4`，插入 `videos`，会话置 `completed`，清理分片目录。
 
-#### 六、存储路径
+#### 六、存储路径与 local/R2 切换
+
+通过 `FEED_FILE_STORAGE=local|r2` 选择存储后端，和 astro 项目的 `FILE_STORAGE` 同一思路。默认 `local`，配置在 `src/backend/.env`。
+
+**local 模式**
 
 ```text
 data/
 ├── uploads/{upload_id}/{part_number}.part   # 临时分片
 ├── uploads/{upload_id}/merged.tmp           # 合并临时文件
-└── originals/{video_id}/original.mp4        # 校验通过的原始视频
+├── originals/{video_id}/original.mp4        # 校验通过的原始视频
+├── transcoded/{video_id}/{quality}.mp4
+└── covers/{video_id}.jpg
 ```
 
-数据库中存相对路径（如 `originals/{id}/original.mp4`），迁移存储根目录时无需改数据。
+数据库存相对路径（如 `originals/{id}/original.mp4`）。
+
+**R2 模式**
+
+- 对象 key：`originals/{upload_id}/original.mp4`、`transcoded/{video_id}/{quality}.mp4`、`covers/{video_id}.jpg`
+- 数据库存 `r2://{bucket}/{key}` URI
+- 上传走 R2 Multipart + 预签名分片 URL；`complete` 时服务端流式读取对象复算 SHA-256
+- 播放 URL 由预签名 GET 生成（或配置 `FEED_R2_PUBLIC_DEV_DOMAIN` 走自定义域名）
+- 本地模式仍保留，面试演示不依赖网络
 
 #### 七、阶段 2：异步转码
 
