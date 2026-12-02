@@ -1,6 +1,6 @@
 # 系统架构与目录结构说明
 
-#### 一、目录结构映射（当前阶段 1）
+#### 一、目录结构映射（当前阶段 4）
 
 ```text
 feed/
@@ -12,35 +12,58 @@ feed/
 │   ├── tickets/                       # 垂直切片任务单
 │   └── handoffs/                      # 跨窗口交接档案
 ├── src/
-│   └── backend/
-│       ├── pyproject.toml             # uv 依赖与 Python 3.12
-│       ├── .env.example               # 环境变量样例
-│       └── app/
-│           ├── main.py                # FastAPI 入口、启动建表
-│           ├── config.py              # FEED_* 环境配置
-│           ├── db.py                  # Engine / Session / Base
-│           ├── deps.py                # Storage 依赖注入
-│           ├── celery_app.py          # Celery 实例
-│           ├── api/
-│           │   ├── uploads.py         # 上传路由与 HTTP 错误映射
-│           │   ├── videos.py          # 视频详情、播放计数
-│           │   ├── feed.py            # Feed 游标分页
-│           │   └── media.py           # MP4 / 封面分发与 Range
-│           ├── models/
-│           │   ├── video.py           # videos 表
-│           │   ├── upload.py          # upload_sessions / upload_parts
-│           │   └── rendition.py       # video_renditions
-│           ├── schemas/
-│           │   ├── upload.py
-│           │   ├── video.py
-│           │   └── feed.py
-│           ├── services/
-│           │   ├── storage.py         # 本地目录模拟对象存储
-│           │   ├── upload_service.py  # 秒传 / 续传 / 合并
-│           │   ├── transcode_service.py # ffprobe / ffmpeg / 进度
-│           │   ├── range.py           # Range 头解析
-│           │   └── feed_cursor.py     # 游标编解码
-│           └── tasks/transcode.py     # Celery 转码任务
+│   ├── backend/
+│   │   ├── pyproject.toml             # uv 依赖与 Python 3.12
+│   │   ├── .env.example               # 环境变量样例
+│   │   └── app/
+│   │       ├── main.py                # FastAPI 入口、启动建表、CORS
+│   │       ├── config.py              # FEED_* 环境配置
+│   │       ├── db.py                  # Engine / Session / Base
+│   │       ├── deps.py                # Storage 依赖注入
+│   │       ├── celery_app.py          # Celery 实例
+│   │       ├── api/
+│   │       │   ├── uploads.py         # 上传路由与 HTTP 错误映射
+│   │       │   ├── videos.py          # 视频详情、播放计数
+│   │       │   ├── feed.py            # Feed 游标分页
+│   │       │   └── media.py           # MP4 / 封面分发与 Range
+│   │       ├── models/
+│   │       │   ├── video.py           # videos 表
+│   │       │   ├── upload.py          # upload_sessions / upload_parts
+│   │       │   └── rendition.py       # video_renditions
+│   │       ├── schemas/
+│   │       │   ├── upload.py
+│   │       │   ├── video.py
+│   │       │   └── feed.py
+│   │       ├── services/
+│   │       │   ├── storage.py         # 本地目录模拟对象存储
+│   │       │   ├── upload_service.py  # 秒传 / 续传 / 合并
+│   │       │   ├── transcode_service.py # ffprobe / ffmpeg / 进度
+│   │       │   ├── range.py           # Range 头解析
+│   │       │   └── feed_cursor.py     # 游标编解码
+│   │       └── tasks/transcode.py     # Celery 转码任务
+│   └── frontend/
+│       ├── package.json               # React 19 + Vite
+│       ├── vite.config.js             # /api、/media 代理到 8000
+│       ├── index.html
+│       └── src/
+│           ├── main.jsx
+│           ├── App.jsx                # 顶部 Tab 切换
+│           ├── api.js                 # 后端请求封装
+│           ├── styles.css
+│           ├── components/
+│           │   ├── UploadTab.jsx      # 选择/哈希/分片/进度/转码状态
+│           │   ├── FeedTab.jsx        # 全屏滑动容器 + IntersectionObserver
+│           │   └── VideoSlide.jsx     # 单条视频播放/静音/播放计数
+│           ├── hooks/
+│           │   ├── useFeed.js         # 游标无限加载
+│           │   ├── usePreload.js      # 预加载 + LRU + 取消
+│           │   └── useVideoStatus.js  # 轮询转码状态
+│           └── lib/
+│               ├── hash.js            # Web Crypto SHA-256
+│               ├── uploader.js        # XHR 分片上传与进度
+│               ├── lru.js             # 预加载字节 LRU
+│               ├── preload.js         # Range 预加载 256 KB
+│               └── playback.js        # 播放档位选择
 ├── test/backend/                      # pytest 用例与夹具
 ├── test-results/                      # 测试与冒烟日志归档
 └── data/                              # 运行时数据（git 忽略）
@@ -167,9 +190,40 @@ data/
 - Feed 用键集分页而非 OFFSET：数据量大时翻页成本稳定。
 - 只有存在 `ready` 成品的视频才进 Feed，避免前端拿到无法播放的卡片。
 
-#### 九、后续阶段
+#### 九、阶段 4：React 前端
 
-- **阶段 4**：React 双 Tab、滑动播放器、预加载/取消与 LRU 缓存、5 项作业文档。
+**页面结构**
+
+- 单一 React 应用，顶部两个 Tab：刷视频 / 上传视频。
+- 开发期 Vite 监听 5173，`/api` 与 `/media` 代理到 FastAPI 8000，前端全部使用相对路径。
+
+**上传台**
+
+1. 选择/拖拽文件后，Web Crypto 计算整文件 SHA-256。
+2. 调 `/api/uploads/check`，按 `instant / resume / new` 分支处理。
+3. 按服务端下发的 `chunk_size` 切片，用 XHR 逐片上传以获得准确进度。
+4. 调 `complete` 合并校验，再用 `useVideoStatus` 每 1.5 秒轮询转码状态。
+5. 展示每档 `progress` 与最终文件大小。
+
+**滑动 Feed**
+
+- `scroll-snap-type: y mandatory` + 每个 slide 占满视口，实现上下滑动。
+- `IntersectionObserver`（阈值 0.6）判定当前可见视频，只播放当前项。
+- 进入可见区时调用播放计数接口；离开时暂停并归零。
+- 默认静音自动播放，点击画面或按钮切换声音。
+
+**预加载 / 取消 / LRU**
+
+- 当前项变化时，用 `AbortController` 取消上一轮所有预加载请求。
+- 对后 2 条视频各发起 `Range: bytes=0-262143`（256 KB）请求，只取起播字节段。
+- 成功结果存入本地 LRU（最多 3 段），统计命中段数与字节数。
+- 页面左下角展示“预加载 N 段 / 已取消 N 次 / KB”，方便面试演示。
+
+**关键取舍**
+
+- 演示版整文件计算哈希，代码最简单；大文件应改为流式增量哈希。
+- 预加载的 Range 响应进入浏览器缓存，同时由 LRU 记录字节；若要直接从部分字节起播，需要 MSE/HLS，当前直接用 `<video>` 播完整 MP4。
+- 静音自动播放规避浏览器自动播放策略，用户点击后再开声音。
 
 #### 十、关键取舍
 
