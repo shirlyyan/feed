@@ -135,7 +135,12 @@ data/
 
 - 对象 key：`originals/{upload_id}/original.mp4`、`transcoded/{video_id}/{quality}.mp4`、`covers/{video_id}.jpg`
 - 数据库存 `r2://{bucket}/{key}` URI
-- 上传走 R2 Multipart + 预签名分片 URL；`complete` 时服务端流式读取对象复算 SHA-256
+- 上传走 R2 Multipart + 预签名分片 URL：
+  1. `check` 返回 `storage=r2` 和 `upload_id`；
+  2. 前端对每个缺失分片请求 `POST /api/uploads/{id}/parts/{n}/presign`；
+  3. 浏览器直接 `PUT` 到 R2，读取响应头 `ETag`；
+  4. `complete` 提交 `{parts:[{part_number, etag}]}`，服务端与 `ListParts` 合并后完成 Multipart；
+  5. 服务端流式读取对象复算 SHA-256。
 - 播放 URL 由预签名 GET 生成（或配置 `FEED_R2_PUBLIC_DEV_DOMAIN` 走自定义域名）
 - 本地模式仍保留，面试演示不依赖网络
 
@@ -218,8 +223,8 @@ data/
 
 1. 选择/拖拽文件后，hash-wasm 在 Web Worker 中按 4 MB 分块流式计算整文件 SHA-256，主线程不阻塞。
 2. 调 `/api/uploads/check`，按 `instant / resume / new` 分支处理。
-3. 按服务端下发的 `chunk_size` 切片，用 XHR 逐片上传以获得准确进度。
-4. 调 `complete` 合并校验，再用 `useVideoStatus` 每 1.5 秒轮询转码状态。
+3. 按服务端下发的 `chunk_size` 切片：local 模式 XHR POST 到 FastAPI 分片接口；r2 模式请求预签名 URL，XHR PUT 直传 R2 并读取 ETag。
+4. 调 `complete` 合并校验（r2 模式提交 ETag 列表），再用 `useVideoStatus` 每 1.5 秒轮询转码状态。
 5. 展示每档 `progress` 与最终文件大小。
 
 **滑动 Feed**

@@ -26,8 +26,17 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  completeUpload: (uploadId) =>
-    request(`/api/uploads/${uploadId}/complete`, { method: "POST" }),
+  completeUpload: (uploadId, parts) =>
+    request(`/api/uploads/${uploadId}/complete`, {
+      method: "POST",
+      headers: parts ? { "Content-Type": "application/json" } : undefined,
+      body: parts ? JSON.stringify({ parts }) : undefined,
+    }),
+
+  presignPart: (uploadId, partNumber) =>
+    request(`/api/uploads/${uploadId}/parts/${partNumber}/presign`, {
+      method: "POST",
+    }),
 
   getVideo: (videoId) => request(`/api/videos/${videoId}`),
 

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { useVideoStatus } from "../hooks/useVideoStatus";
 import { hashFile } from "../lib/hash";
-import { uploadPart } from "../lib/uploader";
+import { uploadPart, uploadPartToUrl } from "../lib/uploader";
 
 const PHASE_LABEL = {
   idle: "等待选择文件",
@@ -89,7 +89,9 @@ export function UploadTab() {
         return;
       }
 
+      const isR2 = check.storage === "r2";
       const uploaded = new Set(check.uploaded_parts ?? []);
+      const uploadedParts = [];
       setProgress(
         Math.min(99, Math.round((uploaded.size / check.total_chunks) * 100))
       );
@@ -97,8 +99,12 @@ export function UploadTab() {
       setPhase("uploading");
       setMessage(
         check.mode === "resume"
-          ? `断点续传：已有 ${uploaded.size}/${check.total_chunks} 片`
-          : `按 ${(check.chunk_size / 1024 / 1024).toFixed(0)} MB 分片上传`
+          ? `断点续传：已有 ${uploaded.size}/${check.total_chunks} 片${
+              isR2 ? "（R2 直传）" : ""
+            }`
+          : isR2
+            ? `R2 直传：按 ${(check.chunk_size / 1024 / 1024).toFixed(0)} MB 分片`
+            : `按 ${(check.chunk_size / 1024 / 1024).toFixed(0)} MB 分片上传`
       );
 
       for (let partNumber = 1; partNumber <= check.total_chunks; partNumber += 1) {
@@ -113,23 +119,44 @@ export function UploadTab() {
           Math.min(start + check.chunk_size, file.size)
         );
 
-        await uploadPart(
-          check.upload_id,
-          partNumber,
-          blob,
-          (loaded) => {
-            const bytes = (partNumber - 1) * check.chunk_size + loaded;
-            setProgress(
-              Math.min(99, Math.round((bytes / file.size) * 100))
-            );
-          },
-          controller.signal
-        );
+        const onLoaded = (loaded) => {
+          const bytes = (partNumber - 1) * check.chunk_size + loaded;
+          setProgress(Math.min(99, Math.round((bytes / file.size) * 100)));
+        };
+
+        if (isR2) {
+          const presigned = await api.presignPart(
+            check.upload_id,
+            partNumber
+          );
+          const etag = await uploadPartToUrl(
+            presigned.url,
+            blob,
+            onLoaded,
+            controller.signal
+          );
+          uploadedParts.push({ part_number: partNumber, etag });
+        } else {
+          await uploadPart(
+            check.upload_id,
+            partNumber,
+            blob,
+            onLoaded,
+            controller.signal
+          );
+        }
       }
 
       setPhase("merging");
-      setMessage("分片齐全，服务端合并并校验整体哈希…");
-      const completed = await api.completeUpload(check.upload_id);
+      setMessage(
+        isR2
+          ? "分片齐全，服务端完成 R2 Multipart 并校验整体哈希…"
+          : "分片齐全，服务端合并并校验整体哈希…"
+      );
+      const completed = await api.completeUpload(
+        check.upload_id,
+        isR2 ? uploadedParts : undefined
+      );
 
       setProgress(100);
       setVideoId(completed.video_id);

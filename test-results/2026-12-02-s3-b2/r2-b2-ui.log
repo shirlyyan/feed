@@ -1,0 +1,7 @@
+message: 上传完成，等待 Celery 转码…
+progress: 等待转码 100%
+event: POST /api/uploads/check 200
+event: POST /api/uploads/69579fb5-46b2-45f0-bc40-eb83fd85e063/parts/1/presign 200
+event: PUT 2820788614b69bed162ce2ab5b1d0229.r2.cloudflarestorage.com... 200
+event: POST /api/uploads/69579fb5-46b2-45f0-bc40-eb83fd85e063/complete 200
+errors: []

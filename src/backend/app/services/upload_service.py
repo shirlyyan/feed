@@ -345,8 +345,18 @@ class UploadService:
         if not key or not upload_id:
             raise R2OperationError("R2 multipart session is incomplete")
 
-        if not parts:
-            parts = self.r2.list_parts(key, upload_id)
+        # 续传时客户端只回传本次新上传的 ETag，和 R2 已有 parts 合并
+        merged = {
+            int(item["part_number"]): item
+            for item in self.r2.list_parts(key, upload_id)
+        }
+        for item in parts or []:
+            part_number = int(item["part_number"])
+            merged[part_number] = {
+                "part_number": part_number,
+                "etag": item["etag"],
+            }
+        parts = list(merged.values())
 
         expected = set(range(1, session.total_chunks + 1))
         provided = {int(part["part_number"]) for part in parts}
