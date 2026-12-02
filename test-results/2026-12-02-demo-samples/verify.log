@@ -1,0 +1,13 @@
+/Users/shirly/code/feed/src/backend/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+feed status: 200
+items: 5
+- Big Buck Bunny | 720p | /media/videos/0ead4013-c3e4-4dfc-8668-71a8a7716a34/720p.mp4
+- Jellyfish | 720p | /media/videos/c9cc2631-d780-4909-80e7-1b2b4256bdb4/720p.mp4
+- MDN Flower | 540p | /media/videos/09d6c81d-ce49-4a55-a2f7-ee583dac4d81/540p.mp4
+- MDN Friday | 480p | /media/videos/abc09bbb-64e2-4b87-8c57-fc30b12445df/480p.mp4
+- Sintel | 720p | /media/videos/1b8733d8-e891-4f0d-877f-18e8da93be32/720p.mp4
+range status: 206
+content-range: bytes 0-1023/969201
+bytes: 1024
+file exists: True size: 969201
