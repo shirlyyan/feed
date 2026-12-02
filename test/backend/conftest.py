@@ -22,6 +22,7 @@ TEST_DB_URL = os.environ.get(
 os.environ["FEED_DATABASE_URL"] = TEST_DB_URL
 os.environ.setdefault("FEED_UPLOAD_CHUNK_SIZE", "1024")
 os.environ.setdefault("FEED_UPLOAD_SESSION_TTL_HOURS", "24")
+os.environ.setdefault("FEED_ENABLE_TRANSCODE_DISPATCH", "false")
 
 from app.db import Base, get_db  # noqa: E402
 from app.deps import get_storage  # noqa: E402

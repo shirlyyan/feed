@@ -23,5 +23,14 @@ class Settings(BaseSettings):
     # 未完成的上传会话保留时长
     upload_session_ttl_hours: int = 24
 
+    # Celery：broker 使用 0 号库，结果后端使用 1 号库，和业务缓存隔离
+    redis_url: str = "redis://:changethis@localhost:6379/0"
+    celery_result_backend: str = "redis://:changethis@localhost:6379/1"
+    # 测试中关闭投递，避免依赖 Redis
+    enable_transcode_dispatch: bool = True
+
+    ffmpeg_bin: str = "ffmpeg"
+    ffprobe_bin: str = "ffprobe"
+
 
 settings = Settings()

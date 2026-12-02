@@ -1,5 +1,6 @@
 """分片上传核心逻辑：秒传判定、分片落盘、合并校验、写入视频表。"""
 
+import logging
 import math
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -12,6 +13,8 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import UploadPart, UploadSession, Video
 from app.services.storage import Storage
+
+logger = logging.getLogger(__name__)
 
 
 class UploadNotFound(Exception):
@@ -234,6 +237,7 @@ class UploadService:
             status="uploaded",
         )
         self.db.add(video)
+        should_dispatch = True
 
         try:
             self.db.flush()  # 先插 videos，再更新外键
@@ -256,8 +260,11 @@ class UploadService:
             session.video_id = existing.id
             self.db.commit()
             video = existing
+            should_dispatch = False  # 旧视频已经投递过转码
 
         self.storage.cleanup_upload(upload_id)
+        if should_dispatch:
+            self._enqueue_transcode(video.id)
         return video
 
     # ---------- 查询/放弃 ----------
@@ -283,6 +290,18 @@ class UploadService:
         self.storage.cleanup_upload(upload_id)
 
     # ---------- 内部工具 ----------
+
+    @staticmethod
+    def _enqueue_transcode(video_id: uuid.UUID) -> None:
+        """投递失败不影响上传结果，视频停留在 uploaded 状态，可后续重试。"""
+        if not settings.enable_transcode_dispatch:
+            return
+        try:
+            from app.tasks.transcode import transcode_video
+
+            transcode_video.delay(str(video_id))
+        except Exception:
+            logger.exception("failed to enqueue transcode task for %s", video_id)
 
     def _uploaded_parts(self, upload_id: uuid.UUID) -> list[int]:
         return list(

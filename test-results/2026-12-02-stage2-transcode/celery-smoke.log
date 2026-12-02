@@ -1,0 +1,3 @@
+redis ping: True
+broker: redis://:changethis@localhost:6379/0
+tasks: ['transcode_video']

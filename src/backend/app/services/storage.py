@@ -19,6 +19,8 @@ class Storage:
         self.root = Path(root).resolve()
         self.uploads_dir = self.root / "uploads"
         self.originals_dir = self.root / "originals"
+        self.transcoded_dir = self.root / "transcoded"
+        self.covers_dir = self.root / "covers"
 
     # ---------- 分片 ----------
 
@@ -68,6 +70,14 @@ class Storage:
 
     def delete_original(self, video_id: uuid.UUID) -> None:
         shutil.rmtree(self.originals_dir / str(video_id), ignore_errors=True)
+
+    # ---------- 转码产物 ----------
+
+    def rendition_path(self, video_id: uuid.UUID, quality: str) -> Path:
+        return self.transcoded_dir / str(video_id) / f"{quality}.mp4"
+
+    def cover_path(self, video_id: uuid.UUID) -> Path:
+        return self.covers_dir / f"{video_id}.jpg"
 
     # ---------- 路径转换 ----------
 

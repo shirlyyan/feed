@@ -85,13 +85,47 @@ data/
 
 数据库中存相对路径（如 `originals/{id}/original.mp4`），迁移存储根目录时无需改数据。
 
-#### 七、后续阶段
+#### 七、阶段 2：异步转码
 
-- **阶段 2**：`video_renditions` 表、Celery + Redis、FFmpeg 多档位与 faststart、转码进度回写。
+**模块**
+
+| 模块 | 职责 |
+|---|---|
+| `app/celery_app.py` | Celery 实例，Redis 0 号库作 broker、1 号库存结果 |
+| `app/tasks/transcode.py` | `transcode_video` 任务，自建 DB 会话调用转码服务 |
+| `app/services/transcode_service.py` | ffprobe 元数据、档位选择、ffmpeg 转码、进度回写、封面 |
+| `app/models/rendition.py` | `video_renditions` 表 |
+| `app/api/videos.py` | `GET /api/videos/{id}` 查询转码进度 |
+
+**档位策略**
+
+- 基准为短边：横屏按高度缩放，竖屏按宽度缩放，保持宽高比。
+- 档位：1080p（4500 kbps）、720p（2500 kbps）、360p（800 kbps），只生成不大于源短边的档位，避免上采样。
+- 每档输出 `data/transcoded/{video_id}/{quality}.mp4`，使用 `-movflags +faststart` 把 moov 前置。
+- 封面从最高档成品抽帧，存 `data/covers/{video_id}.jpg`。
+
+**转码流程**
+
+1. 上传 `complete` 提交视频后，投递 `transcode_video(video_id)`；投递失败只记日志，不回滚上传。
+2. worker 读取 `videos.original_path`，用 ffprobe 获取时长与分辨率，回填 `videos` 并置 `transcoding`。
+3. 计算档位，为每档建/重置 `video_renditions` 行（processing，progress=0）。
+4. 逐档执行 ffmpeg，解析 `-progress` 的 `out_time_us` 回写进度（每 5% 落库一次）。
+5. 成功档位置 `ready`，记录实际宽高、文件大小、完成时间；单档失败只标记该档 `failed`。
+6. 至少一档成功则视频置 `ready` 并生成封面；全部失败置 `failed`。
+7. 失败信息截断后存入 `video_renditions.error`，便于排查。
+
+**关键取舍**
+
+- 单个 worker 顺序处理档位，避免多个 ffmpeg 同时抢满 CPU。
+- `*.tmp.mp4` 成功后再原子改名，播放/分发不会读到半成品。
+- 转码与 Web 请求解耦，上传接口不被长耗时任务阻塞。
+
+#### 八、后续阶段
+
 - **阶段 3**：Feed 游标分页接口、HTTP Range（206/Content-Range）流式分发、播放计数。
 - **阶段 4**：React 双 Tab、滑动播放器、预加载/取消与 LRU 缓存、5 项作业文档。
 
-#### 八、关键取舍
+#### 九、关键取舍
 
 - 演示项目启动时用 `Base.metadata.create_all` 建表；生产应改为 Alembic 迁移。
 - `check` 阶段信任客户端哈希，只在 `complete` 合并时服务端复算校验，避免上传前读整文件。
