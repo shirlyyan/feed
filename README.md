@@ -83,7 +83,7 @@ npm run dev
 uv run --project src/backend pytest test/backend -v
 ```
 
-当前结果：15 passed，3 skipped（依赖本机 FFmpeg 的转码用例）。日志归档在 `test-results/`。
+当前结果：18 passed（FFmpeg 安装后，转码用例已全部通过）。日志归档在 `test-results/`。
 
 ## 目录
 

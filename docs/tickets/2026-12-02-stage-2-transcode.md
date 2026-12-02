@@ -1,7 +1,7 @@
 # Ticket：阶段 2 — Celery + Redis 异步 FFmpeg 转码
 
 - **日期**：2026-12-02
-- **状态**：代码完成，待 FFmpeg 安装后全量验证
+- **状态**：已完成（FFmpeg 9.1 安装后全量验证通过）
 
 ## 目标
 上传合并完成后异步触发 FFmpeg，生成多档位 MP4（faststart），回写元数据、进度与封面。
@@ -26,7 +26,8 @@
 - 损坏原文件时视频标记 `failed`，不产生虚假成品
 - `GET /api/videos/{id}` 返回 `ready` 状态与档位列表
 
-## 当前验证
-- `pytest test/backend -v`：9 passed，3 skipped（依赖 ffmpeg/ffprobe 的用例跳过），退出码 0
+## 验证结果
+- `pytest test/backend -v`：18 passed，退出码 0（含 3 个真实转码用例）
 - Redis 连通性 `PING` 成功，Celery 任务 `transcode_video` 注册成功
-- 日志：`test-results/2026-12-02-stage2-transcode/`
+- 真实素材导入：8 条视频全部 `ready`，成品为 H.264 + AAC 立体声、faststart
+- 日志：`test-results/2026-12-02-stage2-transcode/pytest-with-ffmpeg.log`

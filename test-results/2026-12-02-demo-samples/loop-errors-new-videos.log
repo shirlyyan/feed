@@ -1,0 +1,5 @@
+0 Download (1) {'paused': False, 't': 3.4, 'd': 277.7, 'ready': 4, 'error': None}
+1 Download (1) 副本 {'paused': False, 't': 3.4, 'd': 29.4, 'ready': 4, 'error': None}
+2 Download (2) {'paused': False, 't': 3.4, 'd': 14.1, 'ready': 4, 'error': None}
+3 Download (2) 副本 {'paused': False, 't': 3.5, 'd': 9, 'ready': 4, 'error': None}
+4 Download (3) {'paused': False, 't': 3.4, 'd': 28.5, 'ready': 4, 'error': None}

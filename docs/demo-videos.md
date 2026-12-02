@@ -1,116 +1,51 @@
 # 演示视频素材
 
-## 1. 已下载素材
+## 1. 当前导入流程
 
-位置：`data/samples/`（`data/` 已被 git 忽略，仅本机使用）
-
-| 文件 | 时长 | 分辨率 | 大小 | 音轨 | 来源 / 许可 |
-|---|---|---|---|---|---|
-| `w3c-bunny-trailer.mp4` | 33.0s | 853×480 | 11 MB | AAC 5.1 | Big Buck Bunny，Blender Foundation CC-BY 3.0；W3C HTML5 示例 |
-| `w3c-sintel-trailer.mp4` | 52.2s | 854×480 | 4.2 MB | AAC 2ch | Sintel，Blender Foundation CC-BY 3.0；W3C HTML5 示例 |
-| `w3c-movie_300.mp4` | 300.0s | 320×240 | 2.6 MB | AAC 1ch | W3C HTML5 示例素材，仅本地演示；再分发前请确认许可 |
-| `mdn-friday.mp4` | 6.2s | 640×480 | 503 KB | AAC 2ch | MDN Web Docs，CC0 |
-| `filesamples-ocean-960x400.mp4` | 46.6s | 960×400 | 17 MB | AAC 2ch | filesamples.com 示例素材，仅本地演示 |
-
-> 之前使用的 test-videos.co.uk 720p 样片只有 H.264 视频轨、没有音轨，已移除。
-> `mdn-flower.mp4` 虽然有 AAC 音轨，但采样峰值与 RMS 都是 0，属于全静音轨，已删除。
-> 当前 5 条素材均已通过 `afinfo` 与 AVFoundation 采样检查确认有实际声音。
-
-完整 SHA-256：
-
-```text
-b2ded9ae5a20fa36ca8cec49ef923bffb5e1a51d9e8c1f8336273d2fa9d35ff0  w3c-bunny-trailer.mp4
-b670602fa00934ca27c4351bb0efe7ea7a07fae57284e44226025eeed7c51254  w3c-sintel-trailer.mp4
-80c548058688a577ce9ca501cf9807311b95cc526cc82d292ec7e138e42257de  w3c-movie_300.mp4
-339504acdef44f4e50c760e657cf76a8df60f25c91a239682abda56ac1886e90  mdn-friday.mp4
-be278117d82975288e69652a42db9ef32c8aa8f48be251ebd2043731ea2da568  filesamples-ocean-960x400.mp4
-```
-
-检查音轨：
-
-```bash
-for f in data/samples/*.mp4; do
-  echo "=== $f"
-  afinfo "$f" | head -6
-done
-```
-
-重新下载：
-
-```bash
-mkdir -p data/samples && cd data/samples
-
-curl -fL -o w3c-bunny-trailer.mp4 \
-  "https://media.w3.org/2010/05/bunny/trailer.mp4"
-curl -fL -o w3c-sintel-trailer.mp4 \
-  "https://media.w3.org/2010/05/sintel/trailer.mp4"
-curl -fL -o w3c-movie_300.mp4 \
-  "https://media.w3.org/2010/05/video/movie_300.mp4"
-curl -fL -o mdn-friday.mp4 \
-  "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/friday.mp4"
-curl -fL -o filesamples-ocean-960x400.mp4 \
-  "https://filesamples.com/samples/video/mp4/sample_960x400_ocean_with_audio.mp4"
-```
-
-## 2. 生成竖屏演示素材（FFmpeg 安装后）
-
-合成的竖屏素材自带正弦音轨，适合演示 9:16 滑动播放。
-
-```bash
-mkdir -p data/samples
-
-# 1080x1920，8 秒
-ffmpeg -y -f lavfi -i "testsrc2=size=1080x1920:rate=30:duration=8" \
-  -f lavfi -i "sine=frequency=440:duration=8" \
-  -vf "hue=h=0" -c:v libx264 -preset veryfast -pix_fmt yuv420p \
-  -c:a aac -b:a 96k -shortest -movflags +faststart \
-  data/samples/vertical-a-1080x1920.mp4
-
-# 1080x1920，6 秒，换色相
-ffmpeg -y -f lavfi -i "testsrc2=size=1080x1920:rate=30:duration=6" \
-  -f lavfi -i "sine=frequency=660:duration=6" \
-  -vf "hue=h=120" -c:v libx264 -preset veryfast -pix_fmt yuv420p \
-  -c:a aac -b:a 96k -shortest -movflags +faststart \
-  data/samples/vertical-b-1080x1920.mp4
-
-# 720x1280，10 秒
-ffmpeg -y -f lavfi -i "testsrc2=size=720x1280:rate=30:duration=10" \
-  -f lavfi -i "sine=frequency=880:duration=10" \
-  -vf "hue=h=240" -c:v libx264 -preset veryfast -pix_fmt yuv420p \
-  -c:a aac -b:a 96k -shortest -movflags +faststart \
-  data/samples/vertical-c-720x1280.mp4
-
-# 横屏对照
-ffmpeg -y -f lavfi -i "testsrc2=size=1280x720:rate=30:duration=8" \
-  -f lavfi -i "sine=frequency=520:duration=8" \
-  -vf "hue=h=60" -c:v libx264 -preset veryfast -pix_fmt yuv420p \
-  -c:a aac -b:a 96k -shortest -movflags +faststart \
-  data/samples/landscape-1280x720.mp4
-```
-
-## 3. 无需 FFmpeg 快速填充 Feed
-
-用途：FFmpeg 尚未安装时，也能演示 Feed 滑动、HTTP Range 与预加载。
+把视频文件放进 `data/samples/`（支持 `.mp4` / `.m4v` / `.mov`），然后在仓库根目录执行：
 
 ```bash
 PYTHONPATH=src/backend uv run --project src/backend \
   python src/backend/scripts/seed_demo_videos.py --reset
 ```
 
-脚本会：
+脚本做的事：
 
-- 先删除历史种子视频（含旧的无声音素材）及其存储文件；
-- 读取 `data/samples/` 下的 5 条带音频视频；
-- 计算文件 SHA-256，跳过已存在的记录（幂等）；
-- 复制到 `data/originals/{video_id}/original.mp4` 与 `data/transcoded/{video_id}/{quality}.mp4`；
-- 写入 `videos` 与 `video_renditions`，状态直接为 `ready`。
+1. `--reset` 删除数据库里所有旧演示视频，并清理对应的 `originals/`、`transcoded/`、`covers/` 文件；
+2. 扫描 `data/samples/`，用 `ffprobe` 读取时长、分辨率、音轨；
+3. 用 `ffmpeg volumedetect` 检查实际音量，没有音轨或低于 `-60 dB` 的静音文件跳过；
+4. 按文件 SHA-256 去重，复制原始文件到 `data/originals/{video_id}/original.mp4`；
+5. 调用真实的 `TranscodeService`：FFmpeg 多档位、AAC 立体声、faststart、封面；
+6. 写入 `videos` 与 `video_renditions`，状态为 `ready`，刷新 Feed 即可看到。
 
-注意：**这不是真实转码**，只是把源文件复制成成品，用于 UI / Range 联调。上传同一条素材时，因为 `file_hash` 已存在，会命中秒传；想完整演示上传 → 转码，请使用第 2 节生成的竖屏素材或先清掉种子记录。
+不加 `--reset` 时只补新增文件，已存在的哈希会跳过。
 
-## 4. 演示建议
+## 2. 当前素材
 
-1. 先跑种子脚本，打开前端 Feed，验证滑动、自动播放、声音、预加载统计。
-2. 浏览器 Network 面板确认 `206 Partial Content` 与 `Content-Range`。
-3. 默认静音自动播放；点击画面或右上角按钮开启声音，开关是全局的，切到下一条视频仍保持。
-4. FFmpeg 就绪后，上传 `data/samples/vertical-*.mp4` 走完整上传 → 转码链路。
-5. 再用同一文件上传一次，演示秒传。
+`data/samples/` 下是本机素材，`data/` 已被 git 忽略。当前有 8 条 H.264 + AAC 立体声视频，其中 2 条为 576×1024 竖屏。
+
+> 素材文件名、数量以实际目录为准；不要提交 `data/` 到 git。
+
+## 3. 档位说明
+
+当前转码档位为 1080p / 720p / 360p，按短边过滤，不上采样。
+
+- 源视频短边 ≥1080：三档齐全；
+- 短边在 360–719 之间：只生成 360p；
+- 短边 <360：按源短边生成一档。
+
+所以当前这批 576p / 540p 素材只生成 360p。若希望更清晰，可在 `app/services/transcode_service.py` 的 `LADDER` 中增加 480p 档位。
+
+## 4. 关于旧素材
+
+之前 W3C 的 Big Buck Bunny 预告片是 5.1 声道 AAC，Chrome 循环重播时会在第二次解码报 `PIPELINE_ERROR_DECODE` 并暂停。该文件和对应记录已移除。
+
+新流程生成的成品统一为 H.264 main + AAC 立体声 96 kbps，已验证 8 条视频循环播放无解码错误。
+
+## 5. 验证
+
+```bash
+uv run --project src/backend pytest test/backend -v
+```
+
+当前结果：18 passed（FFmpeg 安装后，阶段 2 的 3 个转码用例已转为通过）。
