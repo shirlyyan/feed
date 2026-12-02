@@ -23,7 +23,7 @@
 | 数据库 | PostgreSQL 18 |
 | 异步 | Redis 7 + Celery 5 |
 | 转码 | FFmpeg / ffprobe |
-| 存储 | 本地目录模拟对象存储 |
+| 存储 | 本地目录 / Cloudflare R2（S3 兼容，`FEED_FILE_STORAGE=local|r2`） |
 
 运行位置：API、Celery worker、前端、FFmpeg 都在本机；PostgreSQL 与 Redis 复用本机已有 Docker 容器。
 

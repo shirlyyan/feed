@@ -11,10 +11,12 @@ PYTHONPATH=src/backend uv run --project src/backend \
 
 脚本做的事：
 
-1. `--reset` 删除数据库里所有旧演示视频，并清理对应的 `originals/`、`transcoded/`、`covers/` 文件；
+1. `--reset` 删除数据库里所有旧演示视频，并清理本地文件和 R2 对象；
 2. 扫描 `data/samples/`，用 `ffprobe` 读取时长、分辨率、音轨；
 3. 用 `ffmpeg volumedetect` 检查实际音量，没有音轨或低于 `-60 dB` 的静音文件跳过；
-4. 按文件 SHA-256 去重，复制原始文件到 `data/originals/{video_id}/original.mp4`；
+4. 按文件 SHA-256 去重，原始文件按存储模式处理：
+   - `local`：复制到 `data/originals/{video_id}/original.mp4`
+   - `r2`：上传 `originals/{video_id}/original.mp4`
 5. 调用真实的 `TranscodeService`：FFmpeg 多档位、AAC 立体声、faststart、封面；
 6. 写入 `videos` 与 `video_renditions`，状态为 `ready`，刷新 Feed 即可看到。
 

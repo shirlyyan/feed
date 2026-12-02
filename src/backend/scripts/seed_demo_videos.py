@@ -12,6 +12,7 @@
 说明：
 - 支持 .mp4 / .m4v / .mov；
 - 没有音轨或实际全静音的文件会跳过；
+- 按 FEED_FILE_STORAGE 写入本地或 R2；
 - 每个视频走真实的 TranscodeService（多档位、faststart、封面）。
 """
 
@@ -31,9 +32,10 @@ sys.path.insert(0, str(BACKEND_DIR))
 from sqlalchemy import select  # noqa: E402
 
 import app.models  # noqa: E402,F401  注册所有表
-from app.config import PROJECT_ROOT, settings  # noqa: E402
+from app.config import FileStorageEnum, PROJECT_ROOT, settings  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
-from app.models import Video  # noqa: E402
+from app.models import Video, VideoRendition  # noqa: E402
+from app.services.r2_storage import R2Storage, get_r2_storage  # noqa: E402
 from app.services.storage import Storage  # noqa: E402
 from app.services.transcode_service import TranscodeService  # noqa: E402
 
@@ -126,8 +128,34 @@ def max_volume_db(path: Path) -> float | None:
 
 
 def reset_videos(db, storage: Storage) -> int:
+    r2 = get_r2_storage() if settings.file_storage == FileStorageEnum.R2 else None
     removed = 0
     for video in db.scalars(select(Video)).all():
+        renditions = list(
+            db.scalars(
+                select(VideoRendition).where(
+                    VideoRendition.video_id == video.id
+                )
+            ).all()
+        )
+        if R2Storage.is_uri(video.original_path):
+            if r2 is None:
+                r2 = get_r2_storage()
+            keys = [R2Storage.key_from_uri(video.original_path)]
+            keys += [
+                R2Storage.key_from_uri(item.file_path)
+                for item in renditions
+                if item.file_path and R2Storage.is_uri(item.file_path)
+            ]
+            if video.cover_path and R2Storage.is_uri(video.cover_path):
+                keys.append(R2Storage.key_from_uri(video.cover_path))
+            for key in keys:
+                try:
+                    r2.delete(key)
+                except Exception as exc:
+                    print(f"  [warn] R2 delete failed {key}: {exc}")
+
+        # 顺手清理可能残留的本地文件
         shutil.rmtree(
             storage.root / "originals" / str(video.id), ignore_errors=True
         )
@@ -198,10 +226,19 @@ def main() -> None:
                 continue
 
             video_id = uuid.uuid4()
-            original_rel = f"originals/{video_id}/original.mp4"
-            original_path = storage.root / original_rel
-            original_path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, original_path)
+            if settings.file_storage == FileStorageEnum.R2:
+                r2 = get_r2_storage()
+                original_key = f"originals/{video_id}/original.mp4"
+                r2.upload_file(
+                    source, original_key, content_type="video/mp4"
+                )
+                original_path_value = r2.uri(original_key)
+            else:
+                original_rel = f"originals/{video_id}/original.mp4"
+                original_path = storage.root / original_rel
+                original_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, original_path)
+                original_path_value = original_rel
 
             title = source.stem.replace("_副本", " 副本").strip()
             created_at = datetime.now(timezone.utc) - timedelta(minutes=index * 2)
@@ -211,7 +248,7 @@ def main() -> None:
                     id=video_id,
                     title=title,
                     file_hash=file_hash,
-                    original_path=original_rel,
+                    original_path=original_path_value,
                     original_size=source.stat().st_size,
                     status="uploaded",
                     duration_ms=info["duration_ms"],

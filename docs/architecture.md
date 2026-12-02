@@ -144,6 +144,7 @@ data/
   4. `complete` 提交 `{parts:[{part_number, etag}]}`，服务端与 `ListParts` 合并后完成 Multipart；
   5. 服务端流式读取对象复算 SHA-256。
 - 播放 URL 由预签名 GET 生成（或配置 `FEED_R2_PUBLIC_DEV_DOMAIN` 走自定义域名）
+- 现有本地视频可用 `scripts/migrate_local_to_r2.py` 迁移；种子脚本在 r2 模式下直接上传源视频到 R2
 - 本地模式仍保留，面试演示不依赖网络
 
 #### 七、阶段 2：异步转码
