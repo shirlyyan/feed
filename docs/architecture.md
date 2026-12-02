@@ -20,13 +20,27 @@ feed/
 │           ├── config.py              # FEED_* 环境配置
 │           ├── db.py                  # Engine / Session / Base
 │           ├── deps.py                # Storage 依赖注入
-│           ├── api/uploads.py         # 上传路由与 HTTP 错误映射
-│           ├── models/video.py        # videos 表
-│           ├── models/upload.py       # upload_sessions / upload_parts
-│           ├── schemas/upload.py      # 请求响应模型
-│           └── services/
-│               ├── storage.py         # 本地目录模拟对象存储
-│               └── upload_service.py  # 秒传 / 续传 / 合并核心逻辑
+│           ├── celery_app.py          # Celery 实例
+│           ├── api/
+│           │   ├── uploads.py         # 上传路由与 HTTP 错误映射
+│           │   ├── videos.py          # 视频详情、播放计数
+│           │   ├── feed.py            # Feed 游标分页
+│           │   └── media.py           # MP4 / 封面分发与 Range
+│           ├── models/
+│           │   ├── video.py           # videos 表
+│           │   ├── upload.py          # upload_sessions / upload_parts
+│           │   └── rendition.py       # video_renditions
+│           ├── schemas/
+│           │   ├── upload.py
+│           │   ├── video.py
+│           │   └── feed.py
+│           ├── services/
+│           │   ├── storage.py         # 本地目录模拟对象存储
+│           │   ├── upload_service.py  # 秒传 / 续传 / 合并
+│           │   ├── transcode_service.py # ffprobe / ffmpeg / 进度
+│           │   ├── range.py           # Range 头解析
+│           │   └── feed_cursor.py     # 游标编解码
+│           └── tasks/transcode.py     # Celery 转码任务
 ├── test/backend/                      # pytest 用例与夹具
 ├── test-results/                      # 测试与冒烟日志归档
 └── data/                              # 运行时数据（git 忽略）
@@ -120,12 +134,44 @@ data/
 - `*.tmp.mp4` 成功后再原子改名，播放/分发不会读到半成品。
 - 转码与 Web 请求解耦，上传接口不被长耗时任务阻塞。
 
-#### 八、后续阶段
+#### 八、阶段 3：Feed 与流式分发
 
-- **阶段 3**：Feed 游标分页接口、HTTP Range（206/Content-Range）流式分发、播放计数。
+**Feed 接口**
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/feed?cursor=&limit=` | 只返回 `ready` 且至少有一个 `ready` 成品的视频 |
+| POST | `/api/videos/{id}/play` | 播放计数原子自增 |
+| GET | `/media/videos/{id}/{quality}.mp4` | 多档位 MP4，支持 Range |
+| GET | `/media/covers/{id}.jpg` | 封面 |
+
+- 排序：`created_at DESC, id DESC`；游标携带上一页最后一条的 `(created_at, id)`，用键集分页避免 OFFSET 深翻。
+- 每页多查 1 条判断 `has_more`，返回 `next_cursor`；非法游标返回 400。
+- Feed 项直接给出播放 URL 与封面 URL，前端无需拼路径。
+
+**HTTP Range**
+
+- 无 `Range`：200 全量；`Accept-Ranges: bytes`。
+- 合法单段：206 + `Content-Range: bytes start-end/size` + 精确 `Content-Length`。
+- 越界/多段：416 + `Content-Range: bytes */size`。
+- 按 64 KB 分块流式读取，不把整个 MP4 读入内存。
+- 成品 URL 带 `Cache-Control: public, max-age=31536000, immutable`。
+
+**播放计数**
+
+- `UPDATE videos SET play_count = play_count + 1 ... RETURNING play_count`，数据库层原子自增，避免并发丢失。
+
+**关键取舍**
+
+- Range 只支持单段：浏览器 `<video>` 的常规行为足够；多段 `multipart/byteranges` 未实现，返回 416。
+- Feed 用键集分页而非 OFFSET：数据量大时翻页成本稳定。
+- 只有存在 `ready` 成品的视频才进 Feed，避免前端拿到无法播放的卡片。
+
+#### 九、后续阶段
+
 - **阶段 4**：React 双 Tab、滑动播放器、预加载/取消与 LRU 缓存、5 项作业文档。
 
-#### 九、关键取舍
+#### 十、关键取舍
 
 - 演示项目启动时用 `Base.metadata.create_all` 建表；生产应改为 Alembic 迁移。
 - `check` 阶段信任客户端哈希，只在 `complete` 合并时服务端复算校验，避免上传前读整文件。

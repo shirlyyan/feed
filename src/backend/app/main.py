@@ -5,6 +5,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 import app.models  # noqa: F401  确保所有 ORM 模型注册到 Base.metadata
+from app.api.feed import router as feed_router
+from app.api.media import router as media_router
 from app.api.uploads import router as uploads_router
 from app.api.videos import router as videos_router
 from app.db import Base, engine
@@ -20,6 +22,8 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Feed Demo API", version="0.1.0", lifespan=lifespan)
 app.include_router(uploads_router)
 app.include_router(videos_router)
+app.include_router(feed_router)
+app.include_router(media_router)
 
 
 @app.get("/health")

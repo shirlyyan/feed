@@ -26,5 +26,6 @@ class VideoDetail(BaseModel):
     height: int | None = None
     cover_path: str | None = None
     original_size: int
+    play_count: int
     created_at: datetime
     renditions: list[RenditionOut]
