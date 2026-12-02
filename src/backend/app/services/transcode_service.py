@@ -8,6 +8,7 @@
 
 import json
 import subprocess
+import tempfile
 import uuid
 from collections import deque
 from dataclasses import dataclass
@@ -19,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import Video, VideoRendition
+from app.services.r2_storage import R2Storage, get_r2_storage
 from app.services.storage import Storage
 
 # 档位：标签、短边目标像素、目标码率 kbps
@@ -62,6 +64,13 @@ class TranscodeService:
         self.storage = storage
         self.ffmpeg_bin = ffmpeg_bin or settings.ffmpeg_bin
         self.ffprobe_bin = ffprobe_bin or settings.ffprobe_bin
+        self._r2: R2Storage | None = None
+
+    @property
+    def r2(self) -> R2Storage:
+        if self._r2 is None:
+            self._r2 = get_r2_storage()
+        return self._r2
 
     # ---------- 主流程 ----------
 
@@ -70,12 +79,39 @@ class TranscodeService:
         if video is None:
             raise VideoNotFound(str(video_id))
 
+        if R2Storage.is_uri(video.original_path):
+            with tempfile.TemporaryDirectory(
+                prefix="feed-transcode-"
+            ) as tmp_dir:
+                work_dir = Path(tmp_dir)
+                source = work_dir / "source.mp4"
+                try:
+                    self.r2.download_to(
+                        R2Storage.key_from_uri(video.original_path), source
+                    )
+                except Exception as exc:
+                    video.status = "failed"
+                    self.db.commit()
+                    raise MediaProbeError(
+                        f"R2 original download failed: {exc}"
+                    ) from exc
+                return self._process(video, source, work_dir, is_r2=True)
+
         source = self.storage.root / video.original_path
         if not source.is_file():
             video.status = "failed"
             self.db.commit()
             raise MediaProbeError(f"original file not found: {video.original_path}")
 
+        return self._process(video, source, None, is_r2=False)
+
+    def _process(
+        self,
+        video: Video,
+        source: Path,
+        work_dir: Path | None,
+        is_r2: bool,
+    ) -> Video:
         try:
             info = self.probe(source)
         except MediaProbeError:
@@ -96,13 +132,27 @@ class TranscodeService:
             rendition = self._prepare_rendition(video_pk, quality, bitrate)
             rendition_id = rendition.id
             try:
-                out_path = self.storage.rendition_path(video_pk, quality)
+                if is_r2:
+                    assert work_dir is not None
+                    out_path = work_dir / f"{quality}.mp4"
+                else:
+                    out_path = self.storage.rendition_path(video_pk, quality)
+
                 self._transcode(source, out_path, info, target, bitrate, rendition)
 
                 out_info = self.probe(out_path)
+                if is_r2:
+                    key = f"transcoded/{video_pk}/{quality}.mp4"
+                    self.r2.upload_file(
+                        out_path, key, content_type="video/mp4"
+                    )
+                    file_path = self.r2.uri(key)
+                else:
+                    file_path = self.storage.relative_path(out_path)
+
                 rendition.width = out_info.width
                 rendition.height = out_info.height
-                rendition.file_path = self.storage.relative_path(out_path)
+                rendition.file_path = file_path
                 rendition.file_size = out_path.stat().st_size
                 rendition.progress = 100
                 rendition.status = "ready"
@@ -122,8 +172,23 @@ class TranscodeService:
             video.status = "ready"
             # 用最高档成品抽封面，避免额外读取原始大文件
             try:
-                cover = self._make_cover(video_pk, ready_paths[0], info.duration_ms)
-                video.cover_path = self.storage.relative_path(cover)
+                if is_r2:
+                    assert work_dir is not None
+                    cover_path = work_dir / "cover.jpg"
+                else:
+                    cover_path = self.storage.cover_path(video_pk)
+
+                cover = self._make_cover(
+                    ready_paths[0], info.duration_ms, cover_path
+                )
+                if is_r2:
+                    cover_key = f"covers/{video_pk}.jpg"
+                    self.r2.upload_file(
+                        cover, cover_key, content_type="image/jpeg"
+                    )
+                    video.cover_path = self.r2.uri(cover_key)
+                else:
+                    video.cover_path = self.storage.relative_path(cover)
             except Exception:
                 video.cover_path = None
         else:
@@ -270,9 +335,8 @@ class TranscodeService:
             raise TranscodeError("\n".join(tail)[-1500:])
         tmp.replace(dest)
 
-    def _make_cover(self, video_id: uuid.UUID, source: Path, duration_ms: int) -> Path:
-        cover = self.storage.cover_path(video_id)
-        cover.parent.mkdir(parents=True, exist_ok=True)
+    def _make_cover(self, source: Path, duration_ms: int, dest: Path) -> Path:
+        dest.parent.mkdir(parents=True, exist_ok=True)
         # 极短视频从 0 秒抽帧
         seek = min(0.5, max(0.0, duration_ms / 2000))
         cmd = [
@@ -291,12 +355,12 @@ class TranscodeService:
             "scale=480:-2",
             "-q:v",
             "3",
-            str(cover),
+            str(dest),
         ]
         result = subprocess.run(cmd, capture_output=True, text=True)
-        if result.returncode != 0 or not cover.exists():
+        if result.returncode != 0 or not dest.exists():
             raise TranscodeError(result.stderr.strip()[-1000:] or "cover failed")
-        return cover
+        return dest
 
     # ---------- 内部工具 ----------
 

@@ -215,6 +215,8 @@ for raw in process.stdout:
 - 单档失败只标记该档，其他档继续；全部失败才把视频置 `failed`。
 - 先写 `*.tmp.mp4`，成功再 `replace`，分发端不会读到半成品。
 
+> R2 模式：`TranscodeService.run` 检测到 `r2://` 原片时，先从 R2 下载到临时目录，转码完成后把成品和封面上传 R2，数据库存 `r2://bucket/key`；本地路径逻辑保持不变。
+
 ## 5. HTTP Range：206 / 416 与按块读取
 
 文件：`src/backend/app/services/range.py:15`

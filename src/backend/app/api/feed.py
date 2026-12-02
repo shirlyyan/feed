@@ -8,6 +8,14 @@ from app.db import get_db
 from app.models import Video, VideoRendition
 from app.schemas.feed import FeedItem, FeedPage, FeedRendition
 from app.services.feed_cursor import InvalidCursor, decode_cursor, encode_cursor
+from app.services.r2_storage import R2Storage, get_r2_storage
+
+
+def _media_url(file_path: str, local_url: str) -> str:
+    """R2 对象返回预签名 URL，本地路径返回 /media 相对地址。"""
+    if R2Storage.is_uri(file_path):
+        return get_r2_storage().presign_get(R2Storage.key_from_uri(file_path))
+    return local_url
 
 router = APIRouter(prefix="/api/feed", tags=["feed"])
 
@@ -68,7 +76,12 @@ def get_feed(
                 width=video.width,
                 height=video.height,
                 cover_url=(
-                    f"/media/covers/{video.id}.jpg" if video.cover_path else None
+                    _media_url(
+                        video.cover_path,
+                        f"/media/covers/{video.id}.jpg",
+                    )
+                    if video.cover_path
+                    else None
                 ),
                 play_count=video.play_count,
                 created_at=video.created_at,
@@ -78,7 +91,10 @@ def get_feed(
                         width=r.width,
                         height=r.height,
                         bitrate_kbps=r.bitrate_kbps,
-                        url=f"/media/videos/{video.id}/{r.quality}.mp4",
+                        url=_media_url(
+                            r.file_path or "",
+                            f"/media/videos/{video.id}/{r.quality}.mp4",
+                        ),
                     )
                     for r in renditions
                 ],

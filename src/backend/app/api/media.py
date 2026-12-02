@@ -5,13 +5,19 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    RedirectResponse,
+    Response,
+    StreamingResponse,
+)
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import get_storage
-from app.models import VideoRendition
+from app.models import Video, VideoRendition
+from app.services.r2_storage import R2Storage, get_r2_storage
 from app.services.range import RangeNotSatisfiable, parse_range_header
 from app.services.storage import Storage
 
@@ -82,6 +88,14 @@ def stream_rendition(
     if rendition is None or not rendition.file_path:
         raise HTTPException(status_code=404, detail="rendition not found")
 
+    if R2Storage.is_uri(rendition.file_path):
+        return RedirectResponse(
+            get_r2_storage().presign_get(
+                R2Storage.key_from_uri(rendition.file_path)
+            ),
+            status_code=307,
+        )
+
     path = storage.root / rendition.file_path
     if not path.is_file():
         raise HTTPException(status_code=404, detail="rendition file missing")
@@ -92,8 +106,18 @@ def stream_rendition(
 @router.get("/covers/{video_id}.jpg")
 def stream_cover(
     video_id: uuid.UUID,
+    db: Session = Depends(get_db),
     storage: Storage = Depends(get_storage),
 ):
+    video = db.get(Video, video_id)
+    if video and video.cover_path and R2Storage.is_uri(video.cover_path):
+        return RedirectResponse(
+            get_r2_storage().presign_get(
+                R2Storage.key_from_uri(video.cover_path)
+            ),
+            status_code=307,
+        )
+
     path = storage.cover_path(video_id)
     if not path.is_file():
         raise HTTPException(status_code=404, detail="cover not found")

@@ -1,0 +1,10 @@
+check: 200 {'mode': 'new', 'video_id': None, 'upload_id': '67de9418-5c41-41aa-91b2-f882dc3a6777', 'chunk_size': 5242880, 'total_chunks': 1, 'uploaded_parts': [], 'storage': 'r2'}
+direct PUT: 200
+complete: 200 {'video_id': 'db31842d-7109-4b53-8e80-82f22918b7d9', 'status': 'uploaded'}
+video status: ready cover: r2://feed-demo/covers/db31842d-7109-4b53-8e80-82f22918b7d9.jpg
+rendition: 360p ready r2://feed-demo/transcoded/db31842d-7109-4b53-8e80-82f22918b7d9/360p.mp4
+feed url: https://2820788614b69bed162ce2ab5b1d0229.r2.cloudflarestorage.com/feed-demo/transcoded/db31842d-7109-4b53-8e80-82f22918b7d9/360p.mp4
+feed cover: https://2820788614b69bed162ce2ab5b1d0229.r2.cloudflarestorage.com/feed-demo/covers/db31842d-7109-4b53-8e80-82f22918b7d9.jpg
+R2 range: 206 bytes 0-1023/602254 bytes: 1024
+cover: 200 image/jpeg
+cleanup ok

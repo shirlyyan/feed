@@ -135,6 +135,8 @@ data/
 
 - 对象 key：`originals/{upload_id}/original.mp4`、`transcoded/{video_id}/{quality}.mp4`、`covers/{video_id}.jpg`
 - 数据库存 `r2://{bucket}/{key}` URI
+- 转码：worker 从 R2 下载原片到临时目录 → FFmpeg 转码 → 成品/封面上传 R2
+- 播放：Feed 生成预签名 GET URL；`/media` 路由对 R2 路径 307 重定向，兼容旧链接
 - 上传走 R2 Multipart + 预签名分片 URL：
   1. `check` 返回 `storage=r2` 和 `upload_id`；
   2. 前端对每个缺失分片请求 `POST /api/uploads/{id}/parts/{n}/presign`；

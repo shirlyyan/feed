@@ -1,0 +1,10 @@
+check: 200 {'mode': 'new', 'video_id': None, 'upload_id': '612c6c35-b8ff-4303-9dd0-1319cb42d7f7', 'chunk_size': 5242880, 'total_chunks': 1, 'uploaded_parts': [], 'storage': 'r2'}
+direct PUT: 200 etag: "66ce6daac7afb8a668e158173b123f2c"
+complete: 200 {'video_id': '006fbb8c-08c7-4a47-a1f3-56f0f45d869b', 'status': 'uploaded'}
+before transcode: uploaded r2://feed-demo/originals/612c6c35-b8ff-4303-9dd0-1319cb42d7f7/original.mp4
+after transcode: ready cover: r2://feed-demo/covers/006fbb8c-08c7-4a47-a1f3-56f0f45d869b.jpg
+rendition: 360p ready r2://feed-demo/transcoded/006fbb8c-08c7-4a47-a1f3-56f0f45d869b/360p.mp4 596044
+R2 object: originals/612c6c35-b8ff-4303-9dd0-1319cb42d7f7/original.mp4 637565
+R2 object: transcoded/006fbb8c-08c7-4a47-a1f3-56f0f45d869b/360p.mp4 596044
+R2 object: covers/006fbb8c-08c7-4a47-a1f3-56f0f45d869b.jpg 27927
+cleanup ok

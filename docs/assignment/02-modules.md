@@ -11,7 +11,7 @@
 | Redis 7 | Celery broker / result | 低延迟、部署简单；broker 与结果分库隔离 | RabbitMQ：本项目单机演示无需额外运维复杂度 |
 | Celery 5 | 异步任务 | 任务投递、worker 分离、失败可见；后续可加重试与定时清理 | FastAPI BackgroundTasks：进程内执行，重启即丢任务 |
 | FFmpeg / ffprobe | 转码与元数据 | 事实标准；`-movflags +faststart` 一行解决 moov 前置 | 云转码：面试作业要求本地可演示 |
-| 本地文件系统 | 模拟对象存储 | 零外部依赖，便于观察文件布局与 Range 行为 | MinIO/S3：增加部署步骤，收益不在本作业重点 |
+| 本地文件系统 / Cloudflare R2 | 本地目录或 S3 兼容对象存储 | 本地零依赖、便于观察；R2 免出网费，支持 Multipart、预签名 URL 和 Range | 纯 AWS S3：可实现，但 R2 对视频出网更划算 |
 
 ## 2. 后端模块
 

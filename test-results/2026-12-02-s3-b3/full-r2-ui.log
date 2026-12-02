@@ -1,0 +1,8 @@
+upload message: 转码完成，可以去 Feed 播放了
+feed item: r2-full-test 
+feed url host: https://2820788614b69bed162ce2ab5b1d0229.r2.cloudflarestorage.com/feed-demo/transcoded/3ef6ea36-75ef-40f9-b59d-c11eacc10ac1/360p.mp4
+cover host: https://2820788614b69bed162ce2ab5b1d0229.r2.cloudflarestorage.com/feed-demo/covers/3ef6ea36-75ef-40f9-b59d-c11eacc10ac1.jpg
+browser range: {'status': 206, 'range': 'bytes 0-1023/1512908', 'length': 1024}
+screenshot: /Users/shirly/code/feed/test-results/2026-12-02-s3-b3/full-r2-feed.png
+events: [('POST', 'http://127.0.0.1:5173/api/uploads/ce30d2b8-59c1-48f9-88dd-ddeb5752bdf3/parts/1/presign', 200), ('PUT', 'https://2820788614b69bed162ce2ab5b1d0229.r2.cloudflarestorage.com/feed-demo/originals/ce30d2b8-59c1-48f9-88dd-ddeb5752bdf3/original.mp4?…', 200), ('POST', 'http://127.0.0.1:5173/api/uploads/ce30d2b8-59c1-48f9-88dd-ddeb5752bdf3/complete', 200), ('GET', 'https://2820788614b69bed162ce2ab5b1d0229.r2.cloudflarestorage.com/feed-demo/covers/3ef6ea36-75ef-40f9-b59d-c11eacc10ac1.jpg?…', 200), ('GET', 'https://2820788614b69bed162ce2ab5b1d0229.r2.cloudflarestorage.com/feed-demo/transcoded/3ef6ea36-75ef-40f9-b59d-c11eacc10ac1/360p.mp4?…', 206), ('GET', 'https://2820788614b69bed162ce2ab5b1d0229.r2.cloudflarestorage.com/feed-demo/transcoded/3ef6ea36-75ef-40f9-b59d-c11eacc10ac1/360p.mp4?…', 206)]
+errors: []
