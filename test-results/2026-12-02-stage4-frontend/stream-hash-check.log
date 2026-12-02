@@ -1,0 +1,7 @@
+file: /Users/shirly/code/feed/data/samples/Download (1).mp4
+size: 46286365
+actual:   283ae4cdfd9e254281ad65400abd8640018550c82cd7fc38b6f4b5a944ac3905
+expected: 283ae4cdfd9e254281ad65400abd8640018550c82cd7fc38b6f4b5a944ac3905
+match: True
+ui message contains instant: False
+errors: ['console.error: Failed to load resource: the server responded with a status of 404 (Not Found)']

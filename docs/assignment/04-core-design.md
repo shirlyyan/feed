@@ -336,17 +336,30 @@ update(Video)
 .returning(Video.play_count)
 ```
 
-## 7. 前端分片上传：哈希 + XHR 进度
+## 7. 前端分片上传：流式哈希 + XHR 进度
 
-文件：`src/frontend/src/lib/hash.js:7`
+文件：`src/frontend/src/lib/hash.worker.js` + `src/frontend/src/lib/hashClient.js`
+
+主线程把 `File` 交给 Worker，Worker 用 `hash-wasm` 增量计算，不把整文件读进内存：
 
 ```js
-const buffer = await file.arrayBuffer();
-const digest = await crypto.subtle.digest("SHA-256", buffer);
-return Array.from(new Uint8Array(digest))
-  .map((byte) => byte.toString(16).padStart(2, "0"))
-  .join("");
+// hash.worker.js
+const hasher = await createSHA256();
+hasher.init();
+
+let offset = 0;
+while (offset < file.size) {
+  const end = Math.min(offset + chunkSize, file.size);
+  const buffer = await file.slice(offset, end).arrayBuffer();
+  hasher.update(new Uint8Array(buffer));
+  offset = end;
+  self.postMessage({ type: "progress", loaded: offset, total: file.size });
+}
+
+self.postMessage({ type: "done", hash: hasher.digest("hex") });
 ```
+
+`hashClient.js` 负责创建 Worker、转发进度，并在 `AbortController` 触发时终止 Worker。
 
 单分片上传（`lib/uploader.js:5`）：
 
@@ -365,7 +378,8 @@ xhr.send(form);
 - `check` 返回的 `chunk_size` 与 `total_chunks` 直接驱动切片循环。
 - 已上传片号跳过，实现断点续传。
 - XHR 的上传进度事件比 fetch 更完整；`AbortController` 可取消未完成分片。
-- 演示版整文件哈希；大文件应改为增量哈希以控制内存。
+- 流式哈希的内存只与 4 MB 分块大小有关；Worker 避免主线程卡顿；取消上传时终止 Worker。
+- 客户端 hash 只用于秒传/续传判断，服务端在合并时仍会复算 SHA-256。
 
 ## 8. 前端预加载、取消与 LRU
 

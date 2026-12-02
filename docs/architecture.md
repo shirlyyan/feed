@@ -59,7 +59,9 @@ feed/
 │           │   ├── usePreload.js      # 预加载 + LRU + 取消
 │           │   └── useVideoStatus.js  # 轮询转码状态
 │           └── lib/
-│               ├── hash.js            # Web Crypto SHA-256
+│               ├── hash.js            # 兼容导出
+│               ├── hashClient.js      # Worker 封装与取消
+│               ├── hash.worker.js     # hash-wasm 流式 SHA-256
 │               ├── uploader.js        # XHR 分片上传与进度
 │               ├── lru.js             # 预加载字节 LRU
 │               ├── preload.js         # Range 预加载 256 KB
@@ -102,7 +104,7 @@ feed/
 
 #### 五、上传到落盘的数据流
 
-1. 客户端计算整文件 SHA-256，调用 `check`。
+1. 客户端用 Web Worker + hash-wasm 流式计算整文件 SHA-256，调用 `check`。
 2. 服务端按 `videos.file_hash` 判断秒传；否则找同 hash + 同大小的活跃会话判断续传；都没有则新建会话。
 3. 客户端按服务端下发的 `chunk_size` 切片，逐片上传；服务端校验片号与每片字节数，原子写入临时目录并 upsert 分片记录。
 4. 客户端调用 `complete`；服务端行锁把会话置为 `merging`。
@@ -199,7 +201,7 @@ data/
 
 **上传台**
 
-1. 选择/拖拽文件后，Web Crypto 计算整文件 SHA-256。
+1. 选择/拖拽文件后，hash-wasm 在 Web Worker 中按 4 MB 分块流式计算整文件 SHA-256，主线程不阻塞。
 2. 调 `/api/uploads/check`，按 `instant / resume / new` 分支处理。
 3. 按服务端下发的 `chunk_size` 切片，用 XHR 逐片上传以获得准确进度。
 4. 调 `complete` 合并校验，再用 `useVideoStatus` 每 1.5 秒轮询转码状态。
@@ -225,7 +227,7 @@ data/
 
 **关键取舍**
 
-- 演示版整文件计算哈希，代码最简单；大文件应改为流式增量哈希。
+- 客户端哈希已改为 hash-wasm + Web Worker 增量计算，内存只与单块大小有关；代价是多一个 Worker/WASM 依赖。
 - 预加载的 Range 响应进入浏览器缓存，同时由 LRU 记录字节；若要直接从部分字节起播，需要 MSE/HLS，当前直接用 `<video>` 播完整 MP4。
 - 静音自动播放规避浏览器自动播放策略，用户点击后再开声音。
 

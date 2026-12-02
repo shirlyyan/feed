@@ -1,13 +1,6 @@
 /**
- * 计算整文件 SHA-256。
- *
- * 演示版：一次读入内存后交给 Web Crypto，代码最简单。
- * 生产：大文件应改为流式增量哈希（如 hash-wasm），避免内存峰值。
+ * 兼容入口：实际哈希在 hashClient / hash.worker 中完成。
+ * Web Worker + hash-wasm 增量计算，避免整文件读入内存。
  */
-export async function sha256File(file) {
-  const buffer = await file.arrayBuffer();
-  const digest = await crypto.subtle.digest("SHA-256", buffer);
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-}
+export { hashFile } from "./hashClient";
+export { hashFile as sha256File } from "./hashClient";

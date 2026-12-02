@@ -1,0 +1,5 @@
+check status: 200
+check body: {'mode': 'instant', 'video_id': 'd16ee080-a0b6-4256-84cb-8aec7d001c38', 'upload_id': None, 'chunk_size': None, 'total_chunks': None, 'uploaded_parts': []}
+messages: ['转码完成，可以去 Feed 播放了']
+progress meta: ['完成\n100%']
+status card: 1

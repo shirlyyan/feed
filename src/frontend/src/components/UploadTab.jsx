@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { api } from "../api";
 import { useVideoStatus } from "../hooks/useVideoStatus";
-import { sha256File } from "../lib/hash";
+import { hashFile } from "../lib/hash";
 import { uploadPart } from "../lib/uploader";
 
 const PHASE_LABEL = {
@@ -39,7 +39,11 @@ export function UploadTab() {
     if (!video) return;
     if (video.status === "ready") {
       setPhase("done");
-      setMessage("转码完成，可以去 Feed 播放了");
+      setMessage((previous) =>
+        previous.includes("秒传")
+          ? previous
+          : "转码完成，可以去 Feed 播放了"
+      );
     } else if (video.status === "failed") {
       setPhase("error");
       setMessage("转码失败，请查看后端日志");
@@ -60,7 +64,14 @@ export function UploadTab() {
 
     try {
       setMessage("正在计算文件 SHA-256…");
-      const hash = await sha256File(file);
+      const hash = await hashFile(file, {
+        signal: controller.signal,
+        onProgress: (loaded, total) => {
+          const percent = total ? Math.round((loaded / total) * 100) : 0;
+          setProgress(Math.min(99, percent));
+          setMessage(`正在流式计算 SHA-256… ${percent}%`);
+        },
+      });
 
       setPhase("checking");
       setMessage("正在检查秒传/续传…");
@@ -145,7 +156,8 @@ export function UploadTab() {
     setVideoId(null);
   }
 
-  const busy = phase === "uploading" || phase === "merging";
+  const busy =
+    phase === "hashing" || phase === "uploading" || phase === "merging";
 
   return (
     <div className="upload-card">

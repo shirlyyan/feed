@@ -65,7 +65,9 @@ src/frontend/src/
 │   ├── usePreload.js       后 2 条预加载、LRU、Abort 取消
 │   └── useVideoStatus.js   转码状态轮询（1.5s，最多 40 次）
 └── lib/
-    ├── hash.js             Web Crypto SHA-256
+    ├── hash.js             兼容导出
+    ├── hashClient.js       Worker 封装与取消
+    ├── hash.worker.js      hash-wasm 流式 SHA-256
     ├── uploader.js         XHR 分片上传与进度
     ├── lru.js              最多 3 段的 LRU
     ├── preload.js          Range: bytes=0-262143
