@@ -24,9 +24,8 @@ from app.services.r2_storage import R2Storage, get_r2_storage
 from app.services.storage import Storage
 
 # 档位：标签、短边目标像素、目标码率 kbps
+# 用户决定：上传视频只转 360p，其余档位暂不生成
 LADDER = (
-    ("1080p", 1080, 4500),
-    ("720p", 720, 2500),
     ("360p", 360, 800),
 )
 

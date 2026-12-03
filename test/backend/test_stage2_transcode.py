@@ -73,30 +73,25 @@ def insert_video(api, size: str = "1280x720", duration: int = 2) -> uuid.UUID:
     return video_id
 
 
-def test_quality_ladder_skips_upscale():
-    # 1280x720：跳过 1080p
+def test_quality_ladder_only_360p():
+    # 当前策略：上传视频只生成 360p
     assert TranscodeService._targets(MediaInfo(0, 1280, 720)) == (
-        ("720p", 720, 2500),
         ("360p", 360, 800),
     )
-    # 1920x1080：三档齐全
     assert TranscodeService._targets(MediaInfo(0, 1920, 1080)) == (
-        ("1080p", 1080, 4500),
-        ("720p", 720, 2500),
         ("360p", 360, 800),
     )
-    # 竖屏 360x640：短边 360，只生成 360p
     assert TranscodeService._targets(MediaInfo(0, 360, 640)) == (
         ("360p", 360, 800),
     )
-    # 比最低档还小：不放大，按源短边生成
+    # 比 360p 还小：不放大，按源短边生成
     assert TranscodeService._targets(MediaInfo(0, 320, 240)) == (
         ("240p", 240, 600),
     )
 
 
 @requires_ffmpeg
-def test_transcode_builds_ladder_with_faststart(api):
+def test_transcode_generates_only_360p_with_faststart(api):
     video_id = insert_video(api, size="1280x720", duration=2)
 
     with api.session_factory() as db:
@@ -114,10 +109,8 @@ def test_transcode_builds_ladder_with_faststart(api):
             ).all()
         )
         by_quality = {r.quality: r for r in renditions}
-        # 源视频 720p，不应生成 1080p（不上采样）
-        assert set(by_quality) == {"720p", "360p"}
-        assert by_quality["720p"].width == 1280
-        assert by_quality["720p"].height == 720
+        # 当前只生成 360p
+        assert set(by_quality) == {"360p"}
         assert by_quality["360p"].width == 640
         assert by_quality["360p"].height == 360
 
@@ -136,7 +129,7 @@ def test_transcode_builds_ladder_with_faststart(api):
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["status"] == "ready"
-    assert {r["quality"] for r in body["renditions"]} == {"720p", "360p"}
+    assert {r["quality"] for r in body["renditions"]} == {"360p"}
     assert all(r["status"] == "ready" for r in body["renditions"])
 
 

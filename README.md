@@ -10,7 +10,7 @@
 - 分片上传：5 MB 分片、断点续传、单片幂等重传
 - 秒传：文件级 SHA-256 去重，命中后一个字节都不用传
 - 合并校验：服务端顺序合并并流式复算 SHA-256
-- 异步转码：Celery + Redis 投递，FFmpeg 生成 1080p / 720p / 360p
+- 异步转码：Celery + Redis 投递，FFmpeg 当前只生成 360p
 - faststart：`-movflags +faststart`，moov 前置，支持边下边播
 - Feed：只返回可播放视频，键集游标分页
 - Range：单段 206、越界 416、64 KB 流式读文件
