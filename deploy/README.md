@@ -22,6 +22,9 @@
 > **已有数据的线上库首次切换时**：如果库里已经有表但没有 `alembic_version`，
 > 先执行一次 `docker compose run --rm feed_api alembic stamp head`，
 > 再正常部署。否则 `upgrade head` 会尝试重复建表并失败。
+>
+> 不要用 `postgres` 用户手动创建 `alembic_version`；如果已经创建，必须执行
+> `ALTER TABLE alembic_version OWNER TO feed;`，否则 `feed_api` 会因权限不足启动失败。
 
 ## 日常发布
 
