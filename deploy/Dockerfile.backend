@@ -21,9 +21,12 @@ WORKDIR /workspace
 COPY src/backend/pyproject.toml src/backend/uv.lock ./src/backend/
 RUN uv sync --project src/backend --frozen --no-dev
 COPY src/backend/app ./src/backend/app
+COPY src/backend/alembic.ini ./src/backend/alembic.ini
+COPY src/backend/migrations ./src/backend/migrations
 
 ENV PATH="/workspace/src/backend/.venv/bin:$PATH"
 WORKDIR /workspace/src/backend
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# 先执行迁移，再启动 API；迁移失败时容器不会启动
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]

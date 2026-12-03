@@ -15,6 +15,14 @@
 2. 准备数据库：创建 `feed` 库与 `feed` 角色，并从本地导入数据。
 3. 在 astro_docker 仓库执行 `./deploy_feed.sh`。
 
+数据库结构由 Alembic 管理。`feed_api` 容器启动时会先执行
+`alembic upgrade head`，迁移成功后才启动 API；`feed_worker` 复用同一镜像，
+不重复执行迁移。
+
+> **已有数据的线上库首次切换时**：如果库里已经有表但没有 `alembic_version`，
+> 先执行一次 `docker compose run --rm feed_api alembic stamp head`，
+> 再正常部署。否则 `upgrade head` 会尝试重复建表并失败。
+
 ## 日常发布
 
 在服务器执行：

@@ -31,9 +31,8 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 from sqlalchemy import select  # noqa: E402
 
-import app.models  # noqa: E402,F401  注册所有表
 from app.config import FileStorageEnum, PROJECT_ROOT, settings  # noqa: E402
-from app.db import Base, SessionLocal, engine  # noqa: E402
+from app.db import SessionLocal  # noqa: E402
 from app.models import Video, VideoRendition  # noqa: E402
 from app.services.r2_storage import R2Storage, get_r2_storage  # noqa: E402
 from app.services.storage import Storage  # noqa: E402
@@ -185,7 +184,6 @@ def main() -> None:
     args = parser.parse_args()
 
     storage = Storage(settings.storage_root)
-    Base.metadata.create_all(bind=engine)
 
     files = sorted(
         path

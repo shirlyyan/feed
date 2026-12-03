@@ -1,0 +1,35 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- /Users/shirly/code/feed/src/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/shirly/code/feed
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 19 items
+
+test/backend/test_migrations.py::test_baseline_creates_all_tables PASSED [  5%]
+test/backend/test_stage1_upload.py::test_new_upload_merges_and_persists PASSED [ 10%]
+test/backend/test_stage1_upload.py::test_instant_upload_reuses_existing_video PASSED [ 15%]
+test/backend/test_stage1_upload.py::test_resume_returns_uploaded_parts PASSED [ 21%]
+test/backend/test_stage1_upload.py::test_hash_mismatch_rejects_upload PASSED [ 26%]
+test/backend/test_stage1_upload.py::test_duplicate_part_is_idempotent PASSED [ 31%]
+test/backend/test_stage1_upload.py::test_invalid_part_size_and_number PASSED [ 36%]
+test/backend/test_stage1_upload.py::test_abort_upload_frees_session PASSED [ 42%]
+test/backend/test_stage1_upload.py::test_expired_session_starts_new_upload PASSED [ 47%]
+test/backend/test_stage2_transcode.py::test_quality_ladder_only_360p PASSED [ 52%]
+test/backend/test_stage2_transcode.py::test_transcode_generates_only_360p_with_faststart PASSED [ 57%]
+test/backend/test_stage2_transcode.py::test_portrait_video_scales_by_width PASSED [ 63%]
+test/backend/test_stage2_transcode.py::test_invalid_original_marks_video_failed PASSED [ 68%]
+test/backend/test_stage3_feed_range.py::test_feed_cursor_pagination_excludes_unplayable PASSED [ 73%]
+test/backend/test_stage3_feed_range.py::test_feed_rejects_invalid_cursor PASSED [ 78%]
+test/backend/test_stage3_feed_range.py::test_range_requests PASSED       [ 84%]
+test/backend/test_stage3_feed_range.py::test_media_404_for_missing_quality_and_cover PASSED [ 89%]
+test/backend/test_stage3_feed_range.py::test_cover_served_as_jpeg PASSED [ 94%]
+test/backend/test_stage3_feed_range.py::test_play_count_increments_atomically PASSED [100%]
+
+=============================== warnings summary ===============================
+src/backend/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /Users/shirly/code/feed/src/backend/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 19 passed, 1 warning in 3.01s =========================

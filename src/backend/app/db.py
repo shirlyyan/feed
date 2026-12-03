@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import settings
@@ -27,20 +27,3 @@ def get_db() -> Iterator[Session]:
         yield db
     finally:
         db.close()
-
-
-def ensure_schema() -> None:
-    """补齐演示项目新增的列；生产环境应改用 Alembic。"""
-    with engine.begin() as conn:
-        conn.execute(
-            text(
-                "ALTER TABLE upload_sessions "
-                "ADD COLUMN IF NOT EXISTS r2_upload_id TEXT"
-            )
-        )
-        conn.execute(
-            text(
-                "ALTER TABLE upload_sessions "
-                "ADD COLUMN IF NOT EXISTS r2_key TEXT"
-            )
-        )

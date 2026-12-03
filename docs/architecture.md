@@ -14,9 +14,11 @@ feed/
 ├── src/
 │   ├── backend/
 │   │   ├── pyproject.toml             # uv 依赖与 Python 3.12
+│   │   ├── alembic.ini                # Alembic 配置
+│   │   ├── migrations/                # 迁移脚本（env.py + versions/）
 │   │   ├── .env.example               # 环境变量样例
 │   │   └── app/
-│   │       ├── main.py                # FastAPI 入口、启动建表、CORS
+│   │       ├── main.py                # FastAPI 入口、CORS
 │   │       ├── config.py              # FEED_* 环境配置
 │   │       ├── db.py                  # Engine / Session / Base
 │   │       ├── deps.py                # Storage 依赖注入
@@ -94,6 +96,14 @@ feed/
 - **`upload_parts`**：upload_id、part_number、size、sha256、storage_path；唯一约束 `(upload_id, part_number)`，重复上传即覆盖。
 
 > 已上传片数不单独存字段，一律从 `upload_parts` 聚合，避免派生数据不一致。
+
+**迁移（Alembic）**：
+
+- 迁移目录：`src/backend/migrations/versions/`
+- 配置：`src/backend/alembic.ini`；连接串由 `migrations/env.py` 从 `FEED_DATABASE_URL` 读取
+- 执行：`uv run --project src/backend alembic upgrade head`
+- 应用启动不再建表；Docker 镜像启动时先执行迁移，成功后才启动 API
+- 基线迁移已覆盖四张表；已有 `feed` 库通过 `alembic stamp head` 标记，不重复建表
 
 #### 四、接口契约（阶段 1）
 
@@ -295,7 +305,7 @@ data/
 
 #### 十一、关键取舍
 
-- 演示项目启动时用 `Base.metadata.create_all` 建表；生产应改为 Alembic 迁移。
+- 数据库结构统一由 Alembic 管理，应用启动不再执行 `Base.metadata.create_all`。
 - `check` 阶段信任客户端哈希，只在 `complete` 合并时服务端复算校验，避免上传前读整文件。
 - 文件系统与数据库无法同一事务提交，采用“先落文件、再写库、失败删文件”的补偿顺序。
 - 合并前把会话锁为 `merging`，防止并发重复合并；已完成会话的 `complete` 保持幂等。
