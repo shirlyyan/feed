@@ -45,3 +45,88 @@
 07:44:40 [vite] (client) hmr update /src/components/FeedTab.jsx
 07:44:52 [vite] (client) hmr update /src/components/FeedTab.jsx
 07:44:53 [vite] (client) hmr update /src/components/FeedTab.jsx
+08:36:29 [vite] (client) hmr update /src/components/VideoSlide.jsx
+08:36:30 [vite] (client) hmr update /src/components/VideoSlide.jsx
+08:36:31 [vite] (client) hmr update /src/components/VideoSlide.jsx
+08:36:32 [vite] (client) hmr update /src/components/VideoSlide.jsx
+08:36:37 [vite] (client) hmr update /src/components/VideoSlide.jsx
+08:36:38 [vite] (client) hmr update /src/components/VideoSlide.jsx
+08:36:39 [vite] (client) hmr update /src/components/VideoSlide.jsx
+08:36:39 [vite] (client) hmr update /src/components/VideoSlide.jsx
+08:36:41 [vite] (client) hmr update /src/components/VideoSlide.jsx
+08:36:42 [vite] (client) hmr update /src/components/VideoSlide.jsx
+08:36:53 [vite] (client) hmr update /src/components/FeedTab.jsx
+08:36:54 [vite] (client) hmr update /src/components/FeedTab.jsx
+08:36:54 [vite] (client) hmr update /src/components/FeedTab.jsx
+08:36:54 [vite] Internal server error: /Users/shirly/code/feed/src/frontend/src/components/FeedTab.jsx: Unterminated JSX contents. (139:10)
+
+  137 |         {(preload.bytes / 1024).toFixed(0)} KB
+  138 |       </div>
+> 139 |     </div>
+      |           ^
+  140 |   );
+  141 | }
+  142 |
+  Plugin: vite:react-babel
+  File: /Users/shirly/code/feed/src/frontend/src/components/FeedTab.jsx:139:10
+  137|          {(preload.bytes / 1024).toFixed(0)} KB
+  138|        </div>
+  139|      </div>
+     |            ^
+  140|    );
+  141|  }
+      at constructor (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:369:19)
+      at JSXParserMixin.raise (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:6643:19)
+      at JSXParserMixin.jsxReadToken (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:4465:20)
+      at JSXParserMixin.getTokenFromCode (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:4791:12)
+      at JSXParserMixin.nextToken (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:5795:10)
+      at JSXParserMixin.next (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:5703:10)
+      at JSXParserMixin.eat (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:5707:12)
+      at JSXParserMixin.expect (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:6982:15)
+      at JSXParserMixin.jsxParseClosingElementAt (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:4697:10)
+      at JSXParserMixin.jsxParseElementAt (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:4712:37)
+      at JSXParserMixin.jsxParseElementAt (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:4715:32)
+      at JSXParserMixin.jsxParseElement (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:4766:17)
+      at JSXParserMixin.parseExprAtom (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:4776:19)
+      at JSXParserMixin.parseExprSubscripts (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:8079:23)
+      at JSXParserMixin.parseUpdate (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:8064:21)
+      at JSXParserMixin.parseMaybeUnary (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:8044:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7890:61)
+      at JSXParserMixin.parseExprOps (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7895:23)
+      at JSXParserMixin.parseMaybeConditional (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7872:23)
+      at JSXParserMixin.parseMaybeAssign (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7820:21)
+      at /Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7784:39
+      at JSXParserMixin.allowInAnd (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:9447:12)
+      at JSXParserMixin.parseMaybeAssignAllowIn (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7784:17)
+      at JSXParserMixin.parseMaybeAssignAllowInOrVoidPattern (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:9514:17)
+      at JSXParserMixin.parseParenAndDistinguishExpression (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:8690:28)
+      at JSXParserMixin.parseExprAtom (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:8344:23)
+      at JSXParserMixin.parseExprAtom (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:4781:20)
+      at JSXParserMixin.parseExprSubscripts (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:8079:23)
+      at JSXParserMixin.parseUpdate (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:8064:21)
+      at JSXParserMixin.parseMaybeUnary (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:8044:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7890:61)
+      at JSXParserMixin.parseExprOps (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7895:23)
+      at JSXParserMixin.parseMaybeConditional (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7872:23)
+      at JSXParserMixin.parseMaybeAssign (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7820:21)
+      at JSXParserMixin.parseExpressionBase (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7768:23)
+      at /Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7764:39
+      at JSXParserMixin.allowInAnd (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:9442:16)
+      at JSXParserMixin.parseExpression (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:7764:17)
+      at JSXParserMixin.parseReturnStatement (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:10193:28)
+      at JSXParserMixin.parseStatementContent (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:9836:21)
+      at JSXParserMixin.parseStatementLike (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:9805:17)
+      at JSXParserMixin.parseStatementListItem (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:9785:17)
+      at JSXParserMixin.parseBlockOrModuleBlockBody (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:10368:61)
+      at JSXParserMixin.parseBlockBody (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:10361:10)
+      at JSXParserMixin.parseBlock (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:10349:10)
+      at JSXParserMixin.parseFunctionBody (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:9116:24)
+      at JSXParserMixin.parseFunctionBodyAndFinish (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:9102:10)
+      at /Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:10498:12
+      at JSXParserMixin.withSmartMixTopicForbiddingContext (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:9424:14)
+      at JSXParserMixin.parseFunction (/Users/shirly/code/feed/src/frontend/node_modules/@babel/parser/lib/index.js:10497:10)
+08:36:55 [vite] (client) hmr update /src/components/FeedTab.jsx
+08:36:56 [vite] (client) hmr update /src/styles.css
+08:37:53 [vite] (client) hmr update /src/styles.css
+08:38:20 [vite] (client) hmr update /src/components/FeedTab.jsx
+08:38:20 [vite] (client) hmr update /src/components/FeedTab.jsx

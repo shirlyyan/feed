@@ -4,6 +4,8 @@ import { useFeed } from "../hooks/useFeed";
 import { usePreload } from "../hooks/usePreload";
 import { ensurePreconnect } from "../lib/cdn";
 import { pickPlaybackUrl } from "../lib/playback";
+import { recordEvent } from "../lib/playbackMetrics";
+import { PlaybackDebug } from "./PlaybackDebug";
 import { VideoSlide } from "./VideoSlide";
 
 // 只挂载当前项前后各 2 条视频，避免所有 slide 同时请求媒体
@@ -20,6 +22,9 @@ export function FeedTab({ soundOn, onToggleSound }) {
   const intentTimer = useRef(null);
   const preloadEnabled = canPreloadNext || navigationIntent;
   const preload = usePreload(items, activeIndex, preloadEnabled);
+  const debugEnabled =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("debug");
 
   const handleBufferHealth = useCallback((healthy) => {
     setCanPreloadNext(healthy);
@@ -50,7 +55,9 @@ export function FeedTab({ soundOn, onToggleSound }) {
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setActiveIndex(Number(entry.target.dataset.index));
+            const index = Number(entry.target.dataset.index);
+            setActiveIndex(index);
+            recordEvent("active", null, { index });
           }
         }
       },
@@ -96,6 +103,7 @@ export function FeedTab({ soundOn, onToggleSound }) {
   }
 
   return (
+    <>
     <div
       className="feed"
       ref={containerRef}
@@ -132,5 +140,9 @@ export function FeedTab({ soundOn, onToggleSound }) {
         {(preload.bytes / 1024).toFixed(0)} KB
       </div>
     </div>
+    {debugEnabled && (
+      <PlaybackDebug activeIndex={activeIndex} items={items} soundOn={soundOn} />
+    )}
+    </>
   );
 }

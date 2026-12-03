@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 
 import { api } from "../api";
 import { pickPlaybackUrl } from "../lib/playback";
-import { markPlayRequest, trackVideo } from "../lib/playbackMetrics";
+import {
+  markPlayRequest,
+  recordEvent,
+  recordPlayError,
+  trackVideo,
+} from "../lib/playbackMetrics";
 
 export function VideoSlide({
   item,
@@ -25,6 +30,8 @@ export function VideoSlide({
   const warmedUpRef = useRef(false);
 
   const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [playError, setPlayError] = useState(null);
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [likeCount, setLikeCount] = useState(item.play_count ?? 0);
@@ -47,6 +54,17 @@ export function VideoSlide({
     if (timeCurrentRef.current) {
       timeCurrentRef.current.textContent = formatTime(seconds);
     }
+  };
+
+  // 播放失败时记录原因；页面仍保留“点击播放”兜底
+  const safePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    markPlayRequest(item.id);
+    video.play().catch((error) => {
+      recordPlayError(item.id, error);
+      setPlayError(error);
+    });
   };
 
   // 只有挂载了 video 的 slide 才需要绑定播放事件
@@ -79,12 +97,16 @@ export function VideoSlide({
         );
       }
     };
-    const handlePlay = () => setPlaying(true);
+    const handlePlay = () => {
+      setPlaying(true);
+      setStarted(true);
+      setPlayError(null);
+    };
     const handlePause = () => setPlaying(false);
     const handleEnded = () => {
       // 部分 MP4 封装下 loop 不一定生效，这里统一兜底重播
       video.currentTime = 0;
-      video.play().catch(() => {});
+      safePlay();
     };
 
     video.addEventListener("timeupdate", handleTime);
@@ -160,6 +182,8 @@ export function VideoSlide({
     if (!active) {
       playedRef.current = false;
       setPlaying(false);
+      setStarted(false);
+      setPlayError(null);
       renderProgress(0, 0);
       if (video) {
         video.pause();
@@ -174,8 +198,7 @@ export function VideoSlide({
       api.recordPlay(item.id).catch(() => {});
     }
 
-    markPlayRequest(item.id);
-    video?.play().catch(() => {});
+    safePlay();
   }, [active, item.id]);
 
   // 点击画面：暂停/继续，而不是切声音
@@ -183,10 +206,16 @@ export function VideoSlide({
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
-      video.play().catch(() => {});
+      safePlay();
     } else {
       video.pause();
     }
+  };
+
+  const handleTapToPlay = () => {
+    recordEvent("tap-to-play", item.id);
+    setPlayError(null);
+    safePlay();
   };
 
   const showToast = (message) => {
@@ -285,7 +314,12 @@ export function VideoSlide({
         <div className="slide-error">该视频没有可用档位</div>
       )}
 
-      {!playing && <div className="pause-indicator">▶</div>}
+      {!playing && started && <div className="pause-indicator">▶</div>}
+      {active && playError && (
+        <button className="tap-to-play" type="button" onClick={handleTapToPlay}>
+          点击播放
+        </button>
+      )}
       {toast && <div className="slide-toast">{toast}</div>}
 
       <div className="action-rail">
