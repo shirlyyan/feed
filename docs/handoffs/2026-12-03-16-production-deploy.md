@@ -78,6 +78,16 @@ cd ~/code/astro/astro_docker
   - `?debug=1` 面板：当前索引/标题、paused、readyState、muted、play 错误、最近事件、UA，可复制诊断信息。
 - 待收集：用户在 iPhone 上面板的 `playError`、`active` 事件和声音/低电量模式状态。
 
+### 根因与修复（2026-12-03）
+
+用户 iPhone Safari 诊断面板显示：`soundOn=true`、`muted=false`、`playError.name=NotAllowedError`。
+iPhone Safari 不允许**有声音的自动播放**；前几条在静音或用户手势下正常，开启声音后
+下一条 `play()` 被拒绝，暂停图标常驻。
+
+修复：`play()` 抛 `NotAllowedError` 且视频未静音时，自动设置 `muted=true`、
+关闭全局声音开关、显示“已自动静音播放”并重试；静音仍失败才显示“点击播放”。
+线上 WebKit 模拟验证通过：开启声音后滑动 → 自动静音播放，声音图标变 🔇，无卡顿。
+
 ## 八、后续可做
 
 - 线上上传/转码全链路压测（会产生测试视频，需清理）
