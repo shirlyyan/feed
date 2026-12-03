@@ -274,7 +274,26 @@ data/
 - 预加载的 Range 响应进入浏览器缓存，同时由 LRU 记录字节；若要直接从部分字节起播，需要 MSE/HLS，当前直接用 `<video>` 播完整 MP4。
 - 静音自动播放规避浏览器自动播放策略，用户点击后再开声音。
 
-#### 十、关键取舍
+#### 十、生产部署（2026-12-03）
+
+- **访问地址**：`https://feed.astromew.com`（Cloudflare 代理，源站证书 `*.astromew.com`）
+- **服务器**：`43.135.144.9`，复用 astro 的 `pgsql`、`redis` 和对外 `nginx`
+- **容器**（均加入 `astro_docker_shared-network`，不暴露宿主机端口）：
+  - `feed_api`：FastAPI
+  - `feed_worker`：Celery + FFmpeg
+  - `feed_web`：nginx，托管前端并代理 `/api`、`/media`
+- **入口链路**：astro nginx `conf.d/feed.conf` → `feed_web:80` → `feed_api:8000`
+- **数据库**：复用 Postgres，独立 `feed` 库与 `feed` 角色；首次从本地 `pg_dump` 导入
+- **Redis**：复用实例，使用 8/9 号库，避免与 astro 的 0/1 冲突
+- **部署脚本**：服务器 `~/code/astro/astro_docker/deploy_feed.sh`
+  1. 拉取 `~/code/feed` 的 master
+  2. `docker compose up -d --build`
+  3. 等 `feed_api` 健康
+  4. `nginx -t` 通过后平滑重载
+  5. 通过 `Host: feed.astromew.com` 验证健康和 Feed
+- **R2**：生产域名已加入桶 CORS（保留 localhost），上传仍走浏览器预签名直传
+
+#### 十一、关键取舍
 
 - 演示项目启动时用 `Base.metadata.create_all` 建表；生产应改为 Alembic 迁移。
 - `check` 阶段信任客户端哈希，只在 `complete` 合并时服务端复算校验，避免上传前读整文件。

@@ -2,6 +2,9 @@
 
 可本地运行的短视频 Demo：分片上传与秒传、Celery + FFmpeg 异步转码、Feed 游标分页、HTTP Range 播放、端侧预加载与 LRU 缓存。
 
+- **线上地址**：<https://feed.astromew.com>
+- **生产部署**：见 `deploy/README.md`；服务器执行 `~/code/astro/astro_docker/deploy_feed.sh`
+
 ## 能力清单
 
 - 分片上传：5 MB 分片、断点续传、单片幂等重传
