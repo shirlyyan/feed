@@ -18,6 +18,7 @@ export function VideoSlide({
   isNext,
   preloadNext,
   onBufferHealth,
+  onAutoplayBlocked,
 }) {
   const videoRef = useRef(null);
   const mounted = distance <= mountWindow;
@@ -56,13 +57,26 @@ export function VideoSlide({
     }
   };
 
-  // 播放失败时记录原因；页面仍保留“点击播放”兜底
+  // 播放失败时记录原因；有声音被拦截就先静音重试，仍失败再显示“点击播放”
   const safePlay = () => {
     const video = videoRef.current;
     if (!video) return;
     markPlayRequest(item.id);
     video.play().catch((error) => {
       recordPlayError(item.id, error);
+
+      if (error.name === "NotAllowedError" && !video.muted) {
+        recordEvent("autoplay-muted-retry", item.id);
+        video.muted = true;
+        onAutoplayBlocked?.();
+        showToast("已自动静音播放");
+        video.play().catch((retryError) => {
+          recordPlayError(item.id, retryError);
+          setPlayError(retryError);
+        });
+        return;
+      }
+
       setPlayError(error);
     });
   };

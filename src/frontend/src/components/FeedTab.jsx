@@ -30,6 +30,11 @@ export function FeedTab({ soundOn, onToggleSound }) {
     setCanPreloadNext(healthy);
   }, []);
 
+  // iPhone Safari 拦截有声音的自动播放时，静音重试并关闭全局声音
+  const handleAutoplayBlocked = useCallback(() => {
+    if (soundOn) onToggleSound();
+  }, [soundOn, onToggleSound]);
+
   const markNavigationIntent = useCallback(() => {
     setNavigationIntent(true);
     clearTimeout(intentTimer.current);
@@ -122,6 +127,7 @@ export function FeedTab({ soundOn, onToggleSound }) {
             onBufferHealth={
               index === activeIndex ? handleBufferHealth : undefined
             }
+            onAutoplayBlocked={handleAutoplayBlocked}
           />
         </div>
       ))}
