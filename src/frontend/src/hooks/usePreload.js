@@ -6,12 +6,15 @@ import { prefetchInitialRange } from "../lib/preload";
 
 const LOOKAHEAD = 2;
 const CACHE_SIZE = 3;
+// 下一条由 video 自己的 preload="auto" 负责，这里跳过它，避免重复下载
+const SKIP_NEXT = 1;
 
 /**
- * 只预加载后面 2 条的起播字节段。
- * activeIndex 变化（滑动）时先 abort 上一轮，再为新的下一条做准备。
+ * 只预加载后面第 2、3 条的起播字节段，低优先级串行执行。
+ * activeIndex 变化（滑动）时先 abort 上一轮，再为新的队列做准备。
+ * enabled=false 时不发起预取，避免和当前视频抢带宽。
  */
-export function usePreload(items, activeIndex) {
+export function usePreload(items, activeIndex, enabled = true) {
   const cacheRef = useRef(new LRU(CACHE_SIZE));
   const cancelledRef = useRef(0);
   const mountedRef = useRef(true);
@@ -31,29 +34,33 @@ export function usePreload(items, activeIndex) {
       bytes: cacheRef.current.bytes,
     });
 
-    const controllers = [];
-    const targets = items.slice(activeIndex + 1, activeIndex + 1 + LOOKAHEAD);
+    if (!enabled) return undefined;
 
-    for (const item of targets) {
-      const url = pickPlaybackUrl(item);
-      if (!url || cacheRef.current.has(url)) continue;
+    const controller = new AbortController();
+    controller.signal.addEventListener(
+      "abort",
+      () => {
+        cancelledRef.current += 1;
+        if (mountedRef.current) {
+          setStats((prev) => ({ ...prev, cancelled: cancelledRef.current }));
+        }
+      },
+      { once: true }
+    );
 
-      const controller = new AbortController();
-      controllers.push(controller);
+    const targets = items.slice(
+      activeIndex + 1 + SKIP_NEXT,
+      activeIndex + 1 + SKIP_NEXT + LOOKAHEAD
+    );
 
-      controller.signal.addEventListener(
-        "abort",
-        () => {
-          cancelledRef.current += 1;
-          if (mountedRef.current) {
-            setStats((prev) => ({ ...prev, cancelled: cancelledRef.current }));
-          }
-        },
-        { once: true }
-      );
+    const run = async () => {
+      for (const item of targets) {
+        if (controller.signal.aborted) return;
+        const url = pickPlaybackUrl(item);
+        if (!url || cacheRef.current.has(url)) continue;
 
-      prefetchInitialRange(url, controller.signal)
-        .then((result) => {
+        try {
+          const result = await prefetchInitialRange(url, controller.signal);
           if (controller.signal.aborted) return;
           cacheRef.current.set(url, result);
           if (mountedRef.current) {
@@ -63,19 +70,18 @@ export function usePreload(items, activeIndex) {
               bytes: cacheRef.current.bytes,
             });
           }
-        })
-        .catch((error) => {
+        } catch (error) {
           // 预加载失败不影响正常播放
           if (error.name !== "AbortError") {
             console.warn("preload failed", url, error);
           }
-        });
-    }
-
-    return () => {
-      controllers.forEach((controller) => controller.abort());
+        }
+      }
     };
-  }, [activeIndex, items]);
+    run();
+
+    return () => controller.abort();
+  }, [activeIndex, items, enabled]);
 
   return stats;
 }

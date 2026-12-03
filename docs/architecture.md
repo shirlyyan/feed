@@ -66,7 +66,11 @@ feed/
 │               ├── uploader.js        # XHR 分片上传与进度
 │               ├── lru.js             # 预加载字节 LRU
 │               ├── preload.js         # Range 预加载 256 KB
-│               └── playback.js        # 播放档位选择
+│               ├── cdn.js             # CDN preconnect / dns-prefetch
+│               ├── playbackMetrics.js # TTFF 与卡顿埋点
+│               └── playback.js        # 播放档位选择（含弱网降档）
+├── scripts/
+│   └── measure_playback.py            # 弱网 Playwright 首帧/卡顿测量
 ├── test/backend/                      # pytest 用例与夹具
 ├── test-results/                      # 测试与冒烟日志归档
 └── data/                              # 运行时数据（git 忽略）
@@ -247,7 +251,22 @@ data/
 - 当前项变化时，用 `AbortController` 取消上一轮所有预加载请求。
 - 对后 2 条视频各发起 `Range: bytes=0-262143`（256 KB）请求，只取起播字节段。
 - 成功结果存入本地 LRU（最多 3 段），统计命中段数与字节数。
-- 页面左下角展示“预加载 N 段 / 已取消 N 次 / KB”，方便面试演示。
+- 页面左上角展示“预加载 N 段 / 已取消 N 次 / KB”，方便面试演示。
+
+**播放流畅度（P0）**
+
+- CDN 预连接：`index.html` 静态预连接 CDN；Feed 到齐后再按首个媒体 URL 的 origin 注入 `preconnect` + `dns-prefetch`，同源或已存在时跳过。
+- 挂载窗口：只给当前项前后各 2 条挂载 `<video>`，更远的 slide 只显示封面，避免并发请求抢带宽。
+- 缓冲门控（当前视频优先）：当前视频缓冲领先 ≥2 秒才允许下一条 `preload="auto"` 并发起 Range 预取；缓冲低于 0.6 秒或出现 `waiting` 立即收回，暂停预取在途请求。
+- 滑动意图预取：Feed 容器滚动时临时打开门控 1.5 秒，快速滑动也能提前下载下一条。
+- 预热策略：当前项始终 `preload="auto"`；下一条在门控打开后 `auto`，否则 `metadata`；再下一条 `metadata`；只有真正的下一条会显式 `video.load()`（iOS Safari 忽略 preload）。
+- 选档策略（`lib/playback.js`）：`saveData` 或 `slow-2g/2g/3g` 选最低档；`deviceMemory ≤ 2GB` 最高 360p；窄屏最高 720p；宽度 ≥1024 且内存 ≥4GB 允许 1080p。码率切换发生在视频与视频之间。
+- 预取队列（`usePreload`）：下一条由 `video` 自己的 `preload="auto"` 负责，不重复 Range 预取；更远的 2 条用低优先级 `fetch` 串行预取 256 KB，门控关闭立即 abort。
+- UI 减负：播放进度与当前时间用 ref 直接写 DOM，避免 `timeupdate` 高频触发整卡重渲染；操作栏去掉 `backdrop-filter`。
+- 埋点：`lib/playbackMetrics.js` 记录每条视频的加载耗时、TTFF、卡顿次数与累计时长（只统计恢复后 ≥100ms 的卡顿），挂到 `window.__feedPlayback`。
+- 弱网实测：`scripts/measure_playback.py` 用 Playwright + CDP 限速刷 Feed，输出 JSON/TXT/截图到 `test-results/`。
+- 实测（1.5 Mbps / 150 ms，6 条，每条约 2 秒滑动）：TTFF 中位数 11 ms、平均 1.09 s、最大 4.24 s、0 次卡顿；门控前平均 2.74 s、最大 9.09 s、5 次卡顿。偶发高值是带宽不足、预加载来不及，不是播放卡顿。
+- 480p 档位暂不启用（2026-12-03 决定），后续需要时再加。
 
 **关键取舍**
 

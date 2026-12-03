@@ -8,6 +8,8 @@ export async function prefetchInitialRange(url, signal) {
   const response = await fetch(url, {
     headers: { Range: `bytes=0-${PRELOAD_BYTES - 1}` },
     signal,
+    // 低优先级：不抢当前视频和下一条的带宽
+    priority: "low",
   });
 
   if (response.status !== 206 && !response.ok) {

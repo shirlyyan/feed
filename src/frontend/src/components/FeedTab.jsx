@@ -1,14 +1,45 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useFeed } from "../hooks/useFeed";
 import { usePreload } from "../hooks/usePreload";
+import { ensurePreconnect } from "../lib/cdn";
+import { pickPlaybackUrl } from "../lib/playback";
 import { VideoSlide } from "./VideoSlide";
+
+// 只挂载当前项前后各 2 条视频，避免所有 slide 同时请求媒体
+const MOUNT_WINDOW = 2;
 
 export function FeedTab({ soundOn, onToggleSound }) {
   const { items, loadMore, loading, error, hasMore } = useFeed(5);
   const [activeIndex, setActiveIndex] = useState(0);
+  // 当前视频缓冲足够后才允许预热下一条，先保证首帧
+  const [canPreloadNext, setCanPreloadNext] = useState(false);
+  // 用户开始滑动就提前预热，解决快速滑动时下一条还没准备好的问题
+  const [navigationIntent, setNavigationIntent] = useState(false);
   const containerRef = useRef(null);
-  const preload = usePreload(items, activeIndex);
+  const intentTimer = useRef(null);
+  const preloadEnabled = canPreloadNext || navigationIntent;
+  const preload = usePreload(items, activeIndex, preloadEnabled);
+
+  const handleBufferHealth = useCallback((healthy) => {
+    setCanPreloadNext(healthy);
+  }, []);
+
+  const markNavigationIntent = useCallback(() => {
+    setNavigationIntent(true);
+    clearTimeout(intentTimer.current);
+    intentTimer.current = setTimeout(() => setNavigationIntent(false), 1500);
+  }, []);
+
+  useEffect(() => () => clearTimeout(intentTimer.current), []);
+
+  // Feed 数据到齐后提前连上 CDN，减少首帧前的握手耗时
+  useEffect(() => {
+    const first = items[0];
+    if (!first) return;
+    ensurePreconnect(pickPlaybackUrl(first));
+    ensurePreconnect(first.cover_url);
+  }, [items]);
 
   // 视口中心附近的 slide 视为当前播放项
   useEffect(() => {
@@ -65,13 +96,24 @@ export function FeedTab({ soundOn, onToggleSound }) {
   }
 
   return (
-    <div className="feed" ref={containerRef}>
+    <div
+      className="feed"
+      ref={containerRef}
+      onScroll={markNavigationIntent}
+    >
       {items.map((item, index) => (
         <div className="slide-wrap" key={item.id} data-index={index}>
           <VideoSlide
             item={item}
             active={index === activeIndex}
             muted={!soundOn}
+            distance={Math.abs(index - activeIndex)}
+            mountWindow={MOUNT_WINDOW}
+            isNext={index === activeIndex + 1}
+            preloadNext={preloadEnabled}
+            onBufferHealth={
+              index === activeIndex ? handleBufferHealth : undefined
+            }
           />
         </div>
       ))}

@@ -1,0 +1,58 @@
+# 生产部署：只创建 feed 自己的 API / worker / Web 容器。
+# 复用 astro 的 pgsql、redis 与对外 nginx，不暴露新的宿主机端口。
+services:
+  feed_api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    image: feed-backend:latest
+    container_name: feed_api
+    restart: always
+    env_file:
+      - .env
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - astro
+
+  feed_worker:
+    image: feed-backend:latest
+    container_name: feed_worker
+    restart: always
+    env_file:
+      - .env
+    command:
+      ["celery", "-A", "app.celery_app:celery_app", "worker", "--loglevel=info", "--pool=solo"]
+    depends_on:
+      feed_api:
+        condition: service_healthy
+    networks:
+      - astro
+
+  feed_web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    image: feed-web:latest
+    container_name: feed_web
+    restart: always
+    depends_on:
+      feed_api:
+        condition: service_healthy
+    networks:
+      - astro
+
+networks:
+  astro:
+    external: true
+    name: astro_docker_shared-network

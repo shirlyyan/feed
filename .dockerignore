@@ -1,0 +1,9 @@
+.git
+.idea
+**/node_modules
+**/.venv
+**/__pycache__
+src/frontend/dist
+data
+test-results
+deploy/.env

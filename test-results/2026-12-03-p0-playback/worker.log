@@ -1,0 +1,60 @@
+ 
+ -------------- celery@a07817944e3a v5.7.0 (collider)
+--- ***** ----- 
+-- ******* ---- macOS-27.2.1-arm64-arm-64bit 2026-12-03 06:49:35
+- *** --- * --- 
+- ** ---------- [config]
+- ** ---------- .> app:         feed:0x106d2b950
+- ** ---------- .> transport:   redis://:**@localhost:6379/0
+- ** ---------- .> results:     redis://:**@localhost:6379/1
+- *** --- * --- .> concurrency: 8 (solo)
+-- ******* ---- .> task events: OFF (enable -E to monitor tasks in this worker)
+--- ***** ----- 
+ -------------- [queues]
+                .> celery           exchange=celery(direct) key=celery
+                
+
+[tasks]
+  . transcode_video
+
+[2026-12-03 06:49:35,145: INFO/MainProcess] Connected to redis://:**@localhost:6379/0
+[2026-12-03 06:49:35,149: INFO/MainProcess] mingle: searching for neighbors
+[2026-12-03 06:49:36,163: INFO/MainProcess] mingle: all alone
+[2026-12-03 06:49:36,187: INFO/MainProcess] celery@a07817944e3a ready.
+[2026-12-03 06:49:39,486: INFO/MainProcess] Task transcode_video[f28842e0-ce9f-45ba-8a83-1f8757b6ed3c] received
+[2026-12-03 06:49:50,277: INFO/MainProcess] Task transcode_video[f28842e0-ce9f-45ba-8a83-1f8757b6ed3c] succeeded in 10.791514999989886s: {'video_id': '790963fc-d344-4290-a083-f2ccd8cc2dd6', 'status': 'ready'}
+[2026-12-03 06:49:50,284: INFO/MainProcess] Task transcode_video[67e704c4-e09f-41d2-a384-cc0199428b91] received
+[2026-12-03 06:49:54,354: INFO/MainProcess] Task transcode_video[67e704c4-e09f-41d2-a384-cc0199428b91] succeeded in 4.069274374982342s: {'video_id': '0ddf5c16-7637-42a8-83db-316cc3aa2fb1', 'status': 'ready'}
+[2026-12-03 06:49:54,358: INFO/MainProcess] Task transcode_video[b6e33603-7d69-4d8f-888a-e2d88a539401] received
+
+worker: Warm shutdown (MainProcess)
+
+worker: Warm shutdown (MainProcess)
+[2026-12-03 06:49:58,284: INFO/MainProcess] Task transcode_video[b6e33603-7d69-4d8f-888a-e2d88a539401] succeeded in 3.926684249949176s: {'video_id': 'e6ba6af9-d64d-4d6f-b1f3-fa35d5516ea9', 'status': 'ready'}
+ 
+ -------------- celery@a07817944e3a v5.7.0 (collider)
+--- ***** ----- 
+-- ******* ---- macOS-27.2.1-arm64-arm-64bit 2026-12-03 06:55:05
+- *** --- * --- 
+- ** ---------- [config]
+- ** ---------- .> app:         feed:0x10639e750
+- ** ---------- .> transport:   redis://:**@localhost:6379/0
+- ** ---------- .> results:     redis://:**@localhost:6379/1
+- *** --- * --- .> concurrency: 8 (solo)
+-- ******* ---- .> task events: OFF (enable -E to monitor tasks in this worker)
+--- ***** ----- 
+ -------------- [queues]
+                .> celery           exchange=celery(direct) key=celery
+                
+
+[tasks]
+  . transcode_video
+
+[2026-12-03 06:55:05,068: INFO/MainProcess] Connected to redis://:**@localhost:6379/0
+[2026-12-03 06:55:05,071: INFO/MainProcess] mingle: searching for neighbors
+[2026-12-03 06:55:06,086: INFO/MainProcess] mingle: all alone
+[2026-12-03 06:55:06,117: INFO/MainProcess] celery@a07817944e3a ready.
+[2026-12-03 07:51:35,473: INFO/MainProcess] Task transcode_video[c493bded-3e57-4c01-bbcb-6b6f050f54dd] received
+[2026-12-03 07:51:41,986: INFO/MainProcess] Task transcode_video[c493bded-3e57-4c01-bbcb-6b6f050f54dd] succeeded in 6.480921084003057s: {'video_id': 'c8e49962-8140-4b98-86df-e758f589f12e', 'status': 'ready'}
+[2026-12-03 07:52:08,777: INFO/MainProcess] Task transcode_video[7495f0ea-84f9-4b7c-af56-2bcc15f66f0d] received
+[2026-12-03 07:52:13,056: INFO/MainProcess] Task transcode_video[7495f0ea-84f9-4b7c-af56-2bcc15f66f0d] succeeded in 4.278427957964595s: {'video_id': '08a83e87-c09d-46b0-bfe2-bfa69ca7d63d', 'status': 'ready'}

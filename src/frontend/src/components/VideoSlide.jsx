@@ -2,16 +2,28 @@ import { useEffect, useRef, useState } from "react";
 
 import { api } from "../api";
 import { pickPlaybackUrl } from "../lib/playback";
+import { markPlayRequest, trackVideo } from "../lib/playbackMetrics";
 
-export function VideoSlide({ item, active, muted }) {
+export function VideoSlide({
+  item,
+  active,
+  muted,
+  distance,
+  mountWindow,
+  isNext,
+  preloadNext,
+  onBufferHealth,
+}) {
   const videoRef = useRef(null);
+  const mounted = distance <= mountWindow;
   const progressRef = useRef(null);
+  const progressFillRef = useRef(null);
+  const timeCurrentRef = useRef(null);
   const playedRef = useRef(false);
   const scrubbingRef = useRef(false);
   const toastTimer = useRef(null);
+  const warmedUpRef = useRef(false);
 
-  const [progress, setProgress] = useState(0);
-  const [currentTime, setCurrentTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -27,6 +39,33 @@ export function VideoSlide({ item, active, muted }) {
     return `${minutes}:${String(secs).padStart(2, "0")}`;
   };
 
+  // 进度与时间直接改 DOM，避免 timeupdate 每秒多次触发整卡重渲染
+  const renderProgress = (percent, seconds) => {
+    if (progressFillRef.current) {
+      progressFillRef.current.style.width = `${percent}%`;
+    }
+    if (timeCurrentRef.current) {
+      timeCurrentRef.current.textContent = formatTime(seconds);
+    }
+  };
+
+  // 只有挂载了 video 的 slide 才需要绑定播放事件
+  useEffect(() => {
+    if (!mounted) return undefined;
+    return trackVideo(videoRef.current, item.id);
+  }, [item.id, mounted]);
+
+  // iOS Safari 基本忽略 preload，下一条需要显式 load 才会提前下载
+  useEffect(() => {
+    if (!isNext || !preloadNext) return;
+    const video = videoRef.current;
+    if (!video || warmedUpRef.current) return;
+    warmedUpRef.current = true;
+    if (video.readyState === 0) {
+      video.load();
+    }
+  }, [isNext, preloadNext]);
+
   // 同步播放状态、进度与播放结束后的重播兜底
   useEffect(() => {
     const video = videoRef.current;
@@ -34,8 +73,10 @@ export function VideoSlide({ item, active, muted }) {
 
     const handleTime = () => {
       if (video.duration > 0) {
-        setProgress(Math.min(100, (video.currentTime / video.duration) * 100));
-        setCurrentTime(video.currentTime);
+        renderProgress(
+          Math.min(100, (video.currentTime / video.duration) * 100),
+          video.currentTime
+        );
       }
     };
     const handlePlay = () => setPlaying(true);
@@ -57,9 +98,61 @@ export function VideoSlide({ item, active, muted }) {
       video.removeEventListener("pause", handlePause);
       video.removeEventListener("ended", handleEnded);
     };
-  }, [item.id]);
+  }, [item.id, mounted]);
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  // 只监控当前视频的缓冲健康度：够 3 秒才允许预热下一条，避免抢带宽
+  useEffect(() => {
+    if (!active || !onBufferHealth) return undefined;
+    const video = videoRef.current;
+    if (!video) return undefined;
+
+    let healthy = false;
+    const bufferedAhead = () => {
+      const { buffered, currentTime } = video;
+      for (let i = 0; i < buffered.length; i += 1) {
+        if (currentTime >= buffered.start(i) - 0.5 &&
+            currentTime <= buffered.end(i)) {
+          return buffered.end(i) - currentTime;
+        }
+      }
+      return 0;
+    };
+
+    const update = () => {
+      const ahead = bufferedAhead();
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      const high = Math.min(2, Math.max(1, duration * 0.4));
+      const low = Math.min(0.6, duration * 0.2);
+      if (!healthy && ahead >= high) {
+        healthy = true;
+        onBufferHealth(true);
+      } else if (healthy && ahead < low) {
+        healthy = false;
+        onBufferHealth(false);
+      }
+    };
+
+    const onWaiting = () => {
+      healthy = false;
+      onBufferHealth(false);
+    };
+
+    video.addEventListener("playing", update);
+    video.addEventListener("timeupdate", update);
+    video.addEventListener("progress", update);
+    video.addEventListener("waiting", onWaiting);
+    update();
+
+    return () => {
+      video.removeEventListener("playing", update);
+      video.removeEventListener("timeupdate", update);
+      video.removeEventListener("progress", update);
+      video.removeEventListener("waiting", onWaiting);
+      onBufferHealth(false);
+    };
+  }, [active, item.id, onBufferHealth]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -67,8 +160,7 @@ export function VideoSlide({ item, active, muted }) {
     if (!active) {
       playedRef.current = false;
       setPlaying(false);
-      setProgress(0);
-      setCurrentTime(0);
+      renderProgress(0, 0);
       if (video) {
         video.pause();
         video.currentTime = 0;
@@ -82,6 +174,7 @@ export function VideoSlide({ item, active, muted }) {
       api.recordPlay(item.id).catch(() => {});
     }
 
+    markPlayRequest(item.id);
     video?.play().catch(() => {});
   }, [active, item.id]);
 
@@ -140,8 +233,7 @@ export function VideoSlide({ item, active, muted }) {
       Math.max(0, (event.clientX - rect.left) / rect.width)
     );
     video.currentTime = ratio * video.duration;
-    setProgress(ratio * 100);
-    setCurrentTime(video.currentTime);
+    renderProgress(ratio * 100, video.currentTime);
   };
 
   const handlePointerDown = (event) => {
@@ -167,18 +259,28 @@ export function VideoSlide({ item, active, muted }) {
 
   return (
     <section className="slide">
-      {url ? (
+      {url && mounted ? (
         <video
           ref={videoRef}
           className="slide-video"
+          data-video-id={item.id}
           src={url}
           poster={item.cover_url ?? undefined}
           muted={muted}
           loop
           playsInline
-          preload={active ? "auto" : "metadata"}
+          preload={
+            distance === 0 || (isNext && preloadNext) ? "auto" : "metadata"
+          }
           onClick={togglePlay}
         />
+      ) : url ? (
+        // 远处的 slide 不挂载 video，避免并发抢占带宽
+        item.cover_url ? (
+          <img className="slide-poster" src={item.cover_url} alt="" />
+        ) : (
+          <div className="slide-poster" />
+        )
       ) : (
         <div className="slide-error">该视频没有可用档位</div>
       )}
@@ -252,12 +354,12 @@ export function VideoSlide({ item, active, muted }) {
         onPointerCancel={handlePointerUp}
       >
         <div className="slide-progress">
-          <div style={{ width: `${progress}%` }} />
+          <div ref={progressFillRef} className="slide-progress-fill" />
         </div>
       </div>
 
       <div className="slide-time">
-        <span>{formatTime(currentTime)}</span>
+        <span ref={timeCurrentRef}>0:00</span>
         <span>{formatTime(durationSeconds)}</span>
       </div>
     </section>

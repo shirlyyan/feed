@@ -1,0 +1,29 @@
+# feed 后端镜像：Python 3.12 + uv + FFmpeg + Celery worker
+FROM docker.m.daocloud.io/library/python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_INDEX_URL=http://mirrors.tencentyun.com/pypi/simple \
+    PIP_TRUSTED_HOST=mirrors.tencentyun.com \
+    UV_INDEX_URL=http://mirrors.tencentyun.com/pypi/simple
+
+# 腾讯云内网 apt 源 + FFmpeg（转码必需）
+RUN sed -i 's/deb.debian.org/mirrors.cloud.tencent.com/g; s/security.debian.org/mirrors.cloud.tencent.com/g' \
+        /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir uv
+
+# 保持仓库目录结构，config.py 用 parents[3] 计算 PROJECT_ROOT
+WORKDIR /workspace
+COPY src/backend/pyproject.toml src/backend/uv.lock ./src/backend/
+RUN uv sync --project src/backend --frozen --no-dev
+COPY src/backend/app ./src/backend/app
+
+ENV PATH="/workspace/src/backend/.venv/bin:$PATH"
+WORKDIR /workspace/src/backend
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

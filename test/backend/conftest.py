@@ -20,6 +20,8 @@ TEST_DB_URL = os.environ.get(
     "postgresql+psycopg://feed:feed@localhost:5432/feed_test",
 )
 os.environ["FEED_DATABASE_URL"] = TEST_DB_URL
+# 测试一律走本地存储，避免 src/backend/.env 切到 r2 后影响夹具
+os.environ["FEED_FILE_STORAGE"] = "local"
 os.environ.setdefault("FEED_UPLOAD_CHUNK_SIZE", "1024")
 os.environ.setdefault("FEED_UPLOAD_SESSION_TTL_HOURS", "24")
 os.environ.setdefault("FEED_ENABLE_TRANSCODE_DISPATCH", "false")

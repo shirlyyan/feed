@@ -1,0 +1,10 @@
+URL: http://localhost:5173
+限速: 1536 kbps 下行 / 150 ms RTT
+TTFF 平均: 2507 ms，最大: 11921 ms
+卡顿: 0 次，共 0 ms
+  run 1: TTFF=989ms load=989ms stalls=0 stall=0ms
+  run 2: TTFF=1707ms load=3153ms stalls=0 stall=0ms
+  run 3: TTFF=8ms load=3451ms stalls=0 stall=0ms
+  run 4: TTFF=369ms load=4534ms stalls=0 stall=0ms
+  run 5: TTFF=49ms load=4304ms stalls=0 stall=0ms
+  run 6: TTFF=11921ms load=15916ms stalls=0 stall=0ms

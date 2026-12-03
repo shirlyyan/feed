@@ -1,0 +1,129 @@
+{
+  "url": "http://localhost:5173",
+  "network": {
+    "down_kbps": 1536,
+    "up_kbps": 768,
+    "latency_ms": 150
+  },
+  "summary": {
+    "runs": [
+      {
+        "run": 1,
+        "video_id": "9760149d-9501-4ea6-a3b4-239280aa67ca",
+        "ttff_ms": 7577,
+        "load_ms": 7577,
+        "stalls": 0,
+        "stall_ms": 0
+      },
+      {
+        "run": 2,
+        "video_id": "26b9dcaa-0195-44db-ab96-f3a61bd6303b",
+        "ttff_ms": 9,
+        "load_ms": 733,
+        "stalls": 0,
+        "stall_ms": 0
+      },
+      {
+        "run": 3,
+        "video_id": "eb96cbfc-9495-42b0-8b89-9553a2618722",
+        "ttff_ms": 8,
+        "load_ms": 6675,
+        "stalls": 0,
+        "stall_ms": 0
+      },
+      {
+        "run": 4,
+        "video_id": "e7af12db-f636-4632-bf29-f7a01ddc787b",
+        "ttff_ms": 2907,
+        "load_ms": 7107,
+        "stalls": 0,
+        "stall_ms": 0
+      },
+      {
+        "run": 5,
+        "video_id": "da22823b-ee0c-4666-8f48-5bb10157d4cb",
+        "ttff_ms": 2572,
+        "load_ms": 8058,
+        "stalls": 0,
+        "stall_ms": 0
+      }
+    ],
+    "ttff_avg_ms": 2615,
+    "ttff_max_ms": 7577,
+    "stall_total": 0,
+    "stall_total_ms": 0
+  },
+  "snapshots": [
+    {
+      "run": 1,
+      "elapsed_ms": 18236,
+      "metrics": {
+        "id": "9760149d-9501-4ea6-a3b4-239280aa67ca",
+        "record": {
+          "loadMs": 7577,
+          "ttffMs": 7577,
+          "stalls": 0,
+          "stallMs": 0,
+          "playRequestedAt": 9618.599999964237
+        }
+      }
+    },
+    {
+      "run": 2,
+      "elapsed_ms": 20341,
+      "metrics": {
+        "id": "26b9dcaa-0195-44db-ab96-f3a61bd6303b",
+        "record": {
+          "loadMs": 733,
+          "ttffMs": 9,
+          "stalls": 0,
+          "stallMs": 0,
+          "playRequestedAt": 17589
+        }
+      }
+    },
+    {
+      "run": 3,
+      "elapsed_ms": 22417,
+      "metrics": {
+        "id": "eb96cbfc-9495-42b0-8b89-9553a2618722",
+        "record": {
+          "loadMs": 6675,
+          "ttffMs": 8,
+          "stalls": 0,
+          "stallMs": 0,
+          "playRequestedAt": 19656
+        }
+      }
+    },
+    {
+      "run": 4,
+      "elapsed_ms": 25771,
+      "metrics": {
+        "id": "e7af12db-f636-4632-bf29-f7a01ddc787b",
+        "record": {
+          "loadMs": 7107,
+          "ttffMs": 2907,
+          "stalls": 0,
+          "stallMs": 0,
+          "playRequestedAt": 21789
+        }
+      }
+    },
+    {
+      "run": 5,
+      "elapsed_ms": 28702,
+      "metrics": {
+        "id": "da22823b-ee0c-4666-8f48-5bb10157d4cb",
+        "record": {
+          "loadMs": 8058,
+          "ttffMs": 2572,
+          "stalls": 0,
+          "stallMs": 0,
+          "playRequestedAt": 25142.799999952316
+        }
+      }
+    }
+  ],
+  "screenshots": "/Users/shirly/code/feed/test-results/2026-12-03-p0-playback/playback-065314"
+}

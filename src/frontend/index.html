@@ -7,6 +7,9 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <link rel="icon" href="data:," />
+    <!-- 在 JS 执行前先连上 CDN；local 模式下这条链接无副作用 -->
+    <link rel="preconnect" href="https://feed-cdn.astromew.com" />
+    <link rel="dns-prefetch" href="https://feed-cdn.astromew.com" />
     <title>Feed 短视频 Demo</title>
   </head>
   <body>

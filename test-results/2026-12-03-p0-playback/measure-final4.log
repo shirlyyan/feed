@@ -1,0 +1,18 @@
+run 1: TTFF=2353ms load=2353ms stalls=0 stall=0ms
+run 2: TTFF=8ms load=2086ms stalls=0 stall=0ms
+run 3: TTFF=8ms load=1531ms stalls=0 stall=0ms
+run 4: TTFF=8ms load=1185ms stalls=0 stall=0ms
+run 5: TTFF=14ms load=1375ms stalls=0 stall=0ms
+run 6: TTFF=2760ms load=6745ms stalls=0 stall=0ms
+URL: http://localhost:5173
+限速: 1536 kbps 下行 / 150 ms RTT
+TTFF 平均: 858 ms，最大: 2760 ms
+卡顿: 0 次，共 0 ms
+  run 1: TTFF=2353ms load=2353ms stalls=0 stall=0ms
+  run 2: TTFF=8ms load=2086ms stalls=0 stall=0ms
+  run 3: TTFF=8ms load=1531ms stalls=0 stall=0ms
+  run 4: TTFF=8ms load=1185ms stalls=0 stall=0ms
+  run 5: TTFF=14ms load=1375ms stalls=0 stall=0ms
+  run 6: TTFF=2760ms load=6745ms stalls=0 stall=0ms
+
+报告: /Users/shirly/code/feed/test-results/2026-12-03-p0-playback/playback-065421.json
