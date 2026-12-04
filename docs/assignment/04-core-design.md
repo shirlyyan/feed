@@ -2,7 +2,7 @@
 
 ## 1. 秒传 / 续传 / 新会话：一个 check 接口三种结果
 
-文件：`src/backend/app/services/upload_service.py:65`
+文件：`src/backend/app/services/upload_service.py:86`
 
 ```python
 # 1) 秒传：videos 里已有完整视频
@@ -49,7 +49,7 @@ session = UploadSession(..., status="active", expires_at=...)
 
 ## 2. 分片上传：精确大小 + 幂等覆盖
 
-文件：`src/backend/app/services/upload_service.py:123`
+文件：`src/backend/app/services/upload_service.py:168`
 
 ```python
 expected_size = min(
@@ -95,7 +95,7 @@ tmp.replace(path)
 
 ## 3. 合并：行锁 + 流式哈希 + 原子落盘
 
-文件：`src/backend/app/services/upload_service.py:182`
+文件：`src/backend/app/services/upload_service.py:244`
 
 ```python
 session = self.db.scalar(
@@ -155,8 +155,16 @@ return digest.hexdigest()
 
 ### 档位决策
 
+当前只配置 360p：
+
 ```python
-# :304
+# services/transcode_service.py:27
+# 用户决定：上传视频只转 360p，其余档位暂不生成
+LADDER = (
+    ("360p", 360, 800),
+)
+
+# services/transcode_service.py:367
 short_side = min(info.width, info.height)
 targets = tuple(item for item in LADDER if item[1] <= short_side)
 if targets:
@@ -164,6 +172,8 @@ if targets:
 # 源视频比最低档还小：保留原短边，避免上采样
 return ((f"{short_side}p", short_side, 600),)
 ```
+
+代码结构本身支持多档位：在 `LADDER` 中增加 `("720p", 720, 2000)`、`("1080p", 1080, 4000)` 即可，按短边过滤、不上采样。当前只生成 360p 是为了把作业重点放在上传、转码、分发和播放流畅度上。
 
 横屏按高度缩放，竖屏按宽度缩放：
 
@@ -243,7 +253,7 @@ return start, min(end, size - 1)
 响应构造：
 
 ```python
-# api/media.py:37
+# api/media.py:43
 try:
     start, end = parse_range_header(range_header, size)
 except RangeNotSatisfiable:
@@ -286,7 +296,7 @@ with path.open("rb") as fh:
 
 ## 6. Feed 键集游标分页
 
-文件：`src/backend/app/api/feed.py:16`
+文件：`src/backend/app/api/feed.py:29`
 
 ```python
 ready_rendition = exists().where(
@@ -375,6 +385,9 @@ form.append("file", blob, `part-${partNumber}`);
 xhr.send(form);
 ```
 
+> R2 模式不使用上面的本地 POST：`uploadPartToUrl` 先调 `/presign` 拿预签名 URL，
+> 再直接 `PUT` 到 R2，并从响应头读取 `ETag` 用于 Multipart Complete。
+
 设计考虑：
 
 - `check` 返回的 `chunk_size` 与 `total_chunks` 直接驱动切片循环。
@@ -395,26 +408,36 @@ const response = await fetch(url, {
 const blob = await response.blob();
 ```
 
-只预取后两条（`hooks/usePreload.js:14`）：
+只预取后第 2、3 条，跳过下一条（`hooks/usePreload.js:7-54`）：
 
 ```js
-const targets = items.slice(activeIndex + 1, activeIndex + 1 + LOOKAHEAD);
+const LOOKAHEAD = 2;
+const SKIP_NEXT = 1;
 
-for (const item of targets) {
-  const url = pickPlaybackUrl(item);
-  if (!url || cacheRef.current.has(url)) continue;
+const controller = new AbortController();
+const targets = items.slice(
+  activeIndex + 1 + SKIP_NEXT,
+  activeIndex + 1 + SKIP_NEXT + LOOKAHEAD
+);
 
-  const controller = new AbortController();
-  controllers.push(controller);
-  prefetchInitialRange(url, controller.signal).then((result) => {
+const run = async () => {
+  for (const item of targets) {
+    if (controller.signal.aborted) return;
+    const url = pickPlaybackUrl(item);
+    if (!url || cacheRef.current.has(url)) continue;
+
+    const result = await prefetchInitialRange(url, controller.signal);
+    if (controller.signal.aborted) return;
     cacheRef.current.set(url, result);
-  });
-}
-
-return () => {
-  controllers.forEach((controller) => controller.abort());
+  }
 };
+run();
+
+return () => controller.abort();
 ```
+
+- 下一条由 `<video preload="auto">` 自己负责，`usePreload` 不重复下载。
+- 预取串行、低优先级，滑动时用一个 `AbortController` 取消整轮。
 
 LRU 淘汰最久未用的段（`lib/lru.js:5`）：
 
@@ -432,6 +455,7 @@ set(key, value) {
 设计考虑：
 
 - 只取 256 KB 起播段，预加载流量可控。
-- 滑动时 effect 清理函数 abort 旧请求，避免无效流量。
-- LRU 最多 3 段，内存有上限；页面左下角暴露缓存/取消统计，便于演示。
+- 只有 `activeIndex` 变化或组件卸载时才 abort 本轮在途请求；缓冲门控关闭只暂停开始下一段，不中断已发出的请求。
+- 计数区分 `completed` / `aborted` / `skipped` / `failed`，`aborted` 只统计真实被中断的请求，不统计 effect 重建次数。
+- LRU 最多 3 段，内存有上限；页面左上角暴露缓存/完成/中断/跳过统计，字段含义见 [05-performance.md](05-performance.md) 的“左上角诊断栏”。
 - 当前直接用 `<video>` 播完整 MP4；预加载段主要起“热身浏览器缓存 + LRU 记账”作用，真正的部分字节起播需要 MSE/HLS，见文档 05。

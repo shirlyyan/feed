@@ -12,12 +12,13 @@
 | Celery 5 | 异步任务 | 任务投递、worker 分离、失败可见；后续可加重试与定时清理 | FastAPI BackgroundTasks：进程内执行，重启即丢任务 |
 | FFmpeg / ffprobe | 转码与元数据 | 事实标准；`-movflags +faststart` 一行解决 moov 前置 | 云转码：面试作业要求本地可演示 |
 | 本地文件系统 / Cloudflare R2 | 本地目录或 S3 兼容对象存储 | 本地零依赖、便于观察；R2 免出网费，支持 Multipart、预签名 URL 和 Range | 纯 AWS S3：可实现，但 R2 对视频出网更划算 |
+| Cloudflare CDN | 成品与封面分发 | 边缘缓存 + 长缓存头，浏览器直接发 Range | 自建 nginx：需要自己处理缓存、回源和证书 |
 
 ## 2. 后端模块
 
 ```text
 src/backend/app/
-├── main.py              FastAPI 入口、启动建表、CORS
+├── main.py              FastAPI 入口、CORS（建表由 Alembic 管理）
 ├── config.py            FEED_* 环境配置
 ├── db.py                Engine / Session / Declarative Base
 ├── deps.py              Storage 依赖注入
@@ -26,7 +27,7 @@ src/backend/app/
 │   ├── uploads.py       上传接口与领域异常 → HTTP 映射
 │   ├── videos.py        视频详情、播放计数
 │   ├── feed.py          Feed 键集游标分页
-│   └── media.py         多档位 MP4 / 封面分发与 Range
+│   └── media.py         MP4（当前 360p）/ 封面分发与 Range
 ├── models/              videos / upload_sessions / upload_parts / video_renditions
 ├── schemas/             请求响应 Pydantic 模型
 ├── services/
@@ -71,7 +72,7 @@ src/frontend/src/
     ├── uploader.js         XHR 分片上传与进度
     ├── lru.js              最多 3 段的 LRU
     ├── preload.js          Range: bytes=0-262143
-    └── playback.js         优先 720p 的档位选择
+    └── playback.js         按网络/内存/屏幕封顶选档
 ```
 
 ### 前端职责划分
@@ -81,6 +82,8 @@ src/frontend/src/
 - **VideoSlide**：只负责单条视频的播放/暂停/静音与播放计数。
 - **usePreload**：只负责“提前取下一段字节”和取消，不直接控制播放器。
 - **lib/**：纯函数/纯类，方便单独阅读和测试。
+
+> 当前后端 `LADDER` 只配置 360p；`playback.js` 的封顶逻辑为后续 720p/1080p 预留，不需要改前端。
 
 ## 4. 数据模型职责
 
@@ -97,9 +100,10 @@ src/frontend/src/
 
 ### 5.1 为什么用 MP4 + faststart，而不是 HLS
 
-- 作业要求是“多档位 MP4 + HTTP Range + 端侧预加载”，MP4 渐进式下载能直接演示 206 与字节段预加载。
-- HLS 需要切片、m3u8、MSE 或 hls.js，链路更长，考察重点会偏移。
-- 代价是缺少自适应码率切换；文档 05 中给出 HLS/CMAF 的演进方案。
+- 本实现选择“MP4 + HTTP Range + 端侧预加载”，MP4 渐进式下载能直接演示 206 与字节段预加载。
+- 当前转码只生成 360p；前端选档逻辑按网络、内存、屏幕封顶，随时可以在 `LADDER` 中增加 720p/1080p。
+- HLS 需要切片、m3u8、MSE 或 hls.js，链路更长；短视频场景下 MP4 更简单、首帧更可控。
+- 代价是缺少流内自适应码率；文档 05 中给出 HLS/CMAF 的演进方案。
 
 ### 5.2 为什么 Redis 只做 broker，不存业务状态
 

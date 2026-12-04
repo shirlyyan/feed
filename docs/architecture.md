@@ -205,7 +205,7 @@ data/
 |---|---|---|
 | GET | `/api/feed?cursor=&limit=` | 只返回 `ready` 且至少有一个 `ready` 成品的视频 |
 | POST | `/api/videos/{id}/play` | 播放计数原子自增 |
-| GET | `/media/videos/{id}/{quality}.mp4` | 多档位 MP4，支持 Range |
+| GET | `/media/videos/{id}/{quality}.mp4` | MP4（当前 360p），支持 Range |
 | GET | `/media/covers/{id}.jpg` | 封面 |
 
 - 排序：`created_at DESC, id DESC`；游标携带上一页最后一条的 `(created_at, id)`，用键集分页避免 OFFSET 深翻。

@@ -142,8 +142,10 @@ export function FeedTab({ soundOn, onToggleSound }) {
       </button>
 
       <div className="feed-stats">
-        预加载 {preload.cached} 段 · 已取消 {preload.cancelled} 次 ·{" "}
+        缓存 {preload.cached} 段 · 完成 {preload.completed} · 中断{" "}
+        {preload.aborted} · 跳过 {preload.skipped} ·{" "}
         {(preload.bytes / 1024).toFixed(0)} KB
+        {preload.failed > 0 ? ` · 失败 ${preload.failed}` : ""}
       </div>
     </div>
     {debugEnabled && (

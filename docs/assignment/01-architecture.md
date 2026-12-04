@@ -11,7 +11,7 @@ flowchart LR
   end
 
   subgraph API["FastAPI · 8000"]
-    AU["上传 API<br/>check / parts / complete"]
+    AU["上传 API<br/>check / parts / complete / presign"]
     AV["视频 API<br/>详情 · 播放计数"]
     AF["Feed API<br/>键集游标分页"]
     AM["Media API<br/>Range 206 / 416"]
@@ -20,27 +20,35 @@ flowchart LR
   subgraph Data["状态与内容"]
     PG[("PostgreSQL 18<br/>videos · upload_sessions<br/>upload_parts · video_renditions")]
     RD[("Redis 7<br/>db0 broker · db1 result")]
-    FS[("本地文件存储<br/>uploads · originals<br/>transcoded · covers")]
+    FS[("本地存储<br/>local 模式")]
+    R2[("Cloudflare R2<br/>生产模式")]
+    CDN["Cloudflare CDN<br/>feed-cdn.astromew.com"]
   end
 
   W["Celery Worker<br/>--pool=solo"]
   FF["FFmpeg / ffprobe"]
 
   U -->|"check / parts / complete"| AU
+  U -->|"presign 后 PUT 分片"| R2
   AU --> PG
   AU --> FS
+  AU --> R2
   AU -->|"投递 transcode_video"| RD
   RD --> W
   W --> FF
   FF --> FS
+  FF --> R2
   W --> PG
 
   F -->|"GET /api/feed · POST play"| AF
-  F -->|"GET MP4"| AM
+  F -->|"local 模式 GET MP4"| AM
+  F -->|"生产模式 GET MP4"| CDN
   P -->|"GET Range: bytes=0-262143"| AM
   AF --> PG
   AM --> PG
   AM --> FS
+  AM -->|"R2 路径 307"| CDN
+  CDN --> R2
 ```
 
 ## 2. 数据模型关系
@@ -115,7 +123,12 @@ erDiagram
 | Redis 7 | Docker 容器 `redis`，6379 | db0 作 Celery broker，db1 存结果 |
 | Celery worker | 本机 | `--pool=solo`，一次只跑一个转码任务 |
 | FFmpeg / ffprobe | 本机 | worker 直接调用，避免容器路径映射 |
-| 文件存储 | 本机 `data/` | 模拟对象存储，可替换为 S3/OSS |
+| 文件存储（local） | 本机 `data/` | 零依赖演示模式，启动时 `FEED_FILE_STORAGE=local` |
+| 文件存储（生产） | Cloudflare R2 | `FEED_FILE_STORAGE=r2`，支持 Multipart、预签名直传 |
+| CDN | Cloudflare | `feed-cdn.astromew.com`，缓存成品与封面，浏览器直接发 Range |
+
+> 两种存储模式共用同一套 Service 接口；本地模式用于演示，生产模式用于线上。
+> R2 模式下分片不经过 FastAPI，由浏览器凭预签名 URL 直传。
 
 ## 4. 架构设计原则
 
@@ -123,7 +136,7 @@ erDiagram
 2. **重活异步**：上传接口只负责收片与合并，转码交给 Celery，上传响应不被 FFmpeg 阻塞。
 3. **内容不可变**：原始文件与转码成品写入后不再修改；重试写临时文件再原子改名。
 4. **幂等优先**：分片 upsert、`complete` 重复调用、秒传，都保证重复请求不会产生脏数据。
-5. **为播放省流**：多档位 MP4 + faststart + HTTP Range，首帧只需少量字节。
+5. **为播放省流**：MP4 + faststart + HTTP Range，首帧只需少量字节；当前只生成 360p，档位结构预留扩展。
 6. **可替换边界**：`Storage` 封装本地目录，后续可换对象存储；Celery/Redis 也可换托管服务。
 
 ## 5. 一次请求的角色分工

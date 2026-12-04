@@ -79,7 +79,7 @@ sequenceDiagram
   F-->>W: duration / width / height
   W->>DB: status=transcoding，回填元数据
 
-  loop 档位（1080p / 720p / 360p，按源短边过滤）
+  loop 当前档位（仅 360p；LADDER 可扩展 720p/1080p）
     W->>DB: rendition.status=processing, progress=0
     W->>F: ffmpeg -vf scale -c:v libx264<br/>-movflags +faststart
     F-->>W: -progress 输出 out_time_us
@@ -94,7 +94,7 @@ sequenceDiagram
 
 要点：
 
-- **不上采样**：源视频短边小于 1080 时不生成 1080p，避免浪费 CPU 和存储。
+- **当前只生成 360p**：`LADDER` 只配置了 360p，先把链路和播放流畅度跑通；扩展 720p/1080p 时保持“按源短边过滤、不上采样”的规则。
 - **单档失败不阻断**：某一档失败只标记该 `video_renditions` 行，其他档继续。
 - **进度落库节流**：每 5% 一次，避免频繁事务。
 - **临时文件**：先写 `*.tmp.mp4`，成功再改名，分发端不会读到半成品。
@@ -114,13 +114,13 @@ sequenceDiagram
   A-->>C: {items, next_cursor}
 
   Note over C: 当前 slide 进入可见区
-  C->>A: GET /media/videos/{id}/720p.mp4<br/>Range: bytes=0-262143
+  C->>A: GET /media/videos/{id}/360p.mp4<br/>Range: bytes=0-262143
   A->>DB: 校验 rendition.status=ready
   A->>FS: seek 0，读 256 KB
   A-->>C: 206 Content-Range: bytes 0-262143/size
 
   Note over C: 同时预加载后 2 条
-  C->>A: GET /media/videos/{next}/720p.mp4<br/>Range: bytes=0-262143（可被 Abort）
+  C->>A: GET /media/videos/{next}/360p.mp4<br/>Range: bytes=0-262143（可被 Abort）
   A-->>C: 206
 
   C->>A: POST /api/videos/{id}/play
